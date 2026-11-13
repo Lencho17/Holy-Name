@@ -14,7 +14,7 @@ exports.getStudents = async (req, res) => {
     const offset = (page - 1) * limit;
     const search = req.query.search;
     const status = req.query.status;
-    const section = req.query.section;
+    let section = req.query.section;
     const sortBy = req.query.sortBy || 'name_asc';
 
     let query = supabase
@@ -36,16 +36,33 @@ exports.getStudents = async (req, res) => {
       query = query.or(`student_name.ilike.%${search}%,admission_id.ilike.%${search}%,guardian_name.ilike.%${search}%,email.ilike.%${search}%,contact_number.ilike.%${search}%,pen_number.ilike.%${search}%`);
     }
     
-    const classLevel = req.query.class_level;
+    let classLevel = req.query.class_level;
+
+    // If section wasn't explicitly supplied, check if classLevel contains section (e.g., "Class 4 A", "IV-A", "IV A")
+    if (!section && classLevel) {
+      const secMatch = String(classLevel).trim().match(/^(.*?)[ -]+([A-Za-z])$/);
+      if (secMatch) {
+        classLevel = secMatch[1];
+        section = secMatch[2];
+      }
+    }
     
     if (classLevel && section) {
+      const secUpper = section.toUpperCase().trim();
+      const secLower = section.toLowerCase().trim();
       const classLevelVariants = getEquivalentClasses(classLevel);
-      const combinedVariants = classLevelVariants.map(v => `${v} ${section}`);
-      
       const gradeIn = classLevelVariants.map(v => `"${v}"`).join(',');
-      const combinedIn = combinedVariants.map(v => `"${v}"`).join(',');
       
-      query = query.or(`grade.in.(${combinedIn}),and(grade.in.(${gradeIn}),section.eq.${section})`);
+      const combinedVariants = [];
+      classLevelVariants.forEach(v => {
+        combinedVariants.push(`"${v} ${secUpper}"`);
+        combinedVariants.push(`"${v} ${secLower}"`);
+        combinedVariants.push(`"${v}-${secUpper}"`);
+        combinedVariants.push(`"${v}-${secLower}"`);
+      });
+      const combinedIn = combinedVariants.join(',');
+      
+      query = query.or(`grade.in.(${combinedIn}),and(grade.in.(${gradeIn}),section.in.(${secUpper},${secLower}))`);
     } else if (classLevel) {
       const classLevelVariants = getEquivalentClasses(classLevel);
       const orConditions = [];
@@ -55,7 +72,9 @@ exports.getStudents = async (req, res) => {
       });
       query = query.or(orConditions.join(','));
     } else if (section) {
-      query = query.eq('section', section);
+      const secUpper = section.toUpperCase().trim();
+      const secLower = section.toLowerCase().trim();
+      query = query.or(`section.in.(${secUpper},${secLower}),grade.ilike."% ${secUpper}",grade.ilike."% ${secLower}"`);
     }
 
     if (sortBy === 'name_asc') {

@@ -738,25 +738,25 @@ const ClassSubjectTeacher = ({ API_URL, onNavigateToClasses, onNavigateToSubject
           </div>
         </div>
 
-        {/* School Class & Section Selector Bar */}
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-          {/* Class Selector from School Classes */}
-          <div className="md:col-span-5">
-            <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <FaLayerGroup className="text-indigo-600" />
-                1. Select Class
-              </span>
-              <span className="text-[11px] font-semibold text-slate-400">
-                {schoolClasses.length} school classes
-              </span>
-            </label>
-            <div className="relative">
+        {/* Top Control Bar: Class, Section, and Class Teacher */}
+        <div className="mt-6 bg-slate-50/80 border border-slate-200/90 rounded-2xl p-4 sm:p-5">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            {/* 1. Class */}
+            <div className="md:col-span-4 lg:col-span-3">
+              <label htmlFor="school-class-select" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <FaLayerGroup className="text-indigo-600" />
+                  Class
+                </span>
+                <span className="text-[11px] font-semibold text-slate-400">
+                  {schoolClasses.length} classes
+                </span>
+              </label>
               <select
                 id="school-class-select"
                 value={selectedClass}
                 onChange={(e) => handleSelectClass(e.target.value)}
-                className="w-full bg-slate-50 hover:bg-white focus:bg-white border-2 border-slate-200 focus:border-indigo-600 rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 outline-none transition shadow-inner cursor-pointer"
+                className="w-full bg-white hover:border-indigo-400 focus:border-indigo-600 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800 outline-none transition cursor-pointer shadow-xs"
               >
                 <option value="">-- Choose Class --</option>
                 {schoolClasses.map((cls) => (
@@ -766,123 +766,78 @@ const ClassSubjectTeacher = ({ API_URL, onNavigateToClasses, onNavigateToSubject
                 ))}
               </select>
             </div>
-          </div>
 
-          {/* Section Selector */}
-          <div className="md:col-span-4">
-            <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <FaGraduationCap className="text-blue-600" />
-                2. Select Section
-              </span>
-              <span className="text-[11px] font-semibold text-slate-400">
-                {availableSections.length} available
-              </span>
-            </label>
-            <div className="flex items-center gap-2">
-              {availableSections.length <= 5 ? (
-                <div className="flex items-center gap-2 w-full">
-                  {availableSections.map((sec) => (
+            {/* 2. Section */}
+            <div className="md:col-span-4 lg:col-span-3">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <FaGraduationCap className="text-blue-600" />
+                  Sec
+                </span>
+                <span className="text-[11px] font-semibold text-slate-400">
+                  {availableSections.length} available
+                </span>
+              </label>
+              <div className="flex items-center gap-1.5">
+                {availableSections.length <= 5 ? (
+                  availableSections.map((sec) => (
                     <button
                       key={sec}
                       type="button"
                       onClick={() => setSelectedSection(sec)}
-                      className={`flex-1 py-2.5 px-3 rounded-2xl font-black text-sm border-2 transition cursor-pointer ${
+                      className={`flex-1 py-2 px-3 rounded-xl font-black text-xs border-2 transition cursor-pointer ${
                         selectedSection === sec
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                          : 'bg-slate-50 hover:bg-white text-slate-700 border-slate-200'
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                          : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
                       }`}
                     >
                       {sec}
                     </button>
-                  ))}
-                </div>
-              ) : (
-                <select
-                  id="section-select"
-                  value={selectedSection}
-                  onChange={(e) => setSelectedSection(e.target.value)}
-                  className="w-full bg-slate-50 hover:bg-white focus:bg-white border-2 border-slate-200 focus:border-indigo-600 rounded-2xl px-4 py-3 text-sm font-bold text-slate-800 outline-none transition shadow-inner cursor-pointer"
-                >
-                  {availableSections.map((sec) => (
-                    <option key={sec} value={sec}>
-                      Section {sec}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          </div>
-
-          {/* Active Context Badge */}
-          <div className="md:col-span-3">
-            <div className="bg-gradient-to-br from-indigo-50 to-blue-50/60 border border-indigo-100 rounded-2xl p-3 flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-bold text-indigo-500 uppercase tracking-wider block">
-                  Configuring For
-                </span>
-                <span className="text-base font-black text-indigo-950">
-                  {selectedClass ? `Class ${selectedClass} - Sec ${selectedSection || 'A'}` : 'Select Class & Sec'}
-                </span>
-              </div>
-              <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-indigo-600 font-black shadow-sm border border-indigo-100 text-sm">
-                {selectedSection || '—'}
+                  ))
+                ) : (
+                  <select
+                    id="section-select"
+                    value={selectedSection}
+                    onChange={(e) => setSelectedSection(e.target.value)}
+                    className="w-full bg-white border-2 border-slate-200 focus:border-indigo-600 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-800 outline-none transition cursor-pointer shadow-xs"
+                  >
+                    {availableSections.map((sec) => (
+                      <option key={sec} value={sec}>
+                        Section {sec}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Class Teacher Assignment Section */}
-        {selectedClass && selectedSection && (
-          <div className="mt-5 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-50 via-amber-50/40 to-slate-50 border border-amber-200/90 shadow-xs">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div className="flex items-start sm:items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/25">
-                  <FaCrown className="text-xl text-amber-100" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-1.5">
-                      Class Teacher
-                      <span className="text-xs font-bold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-md border border-amber-200/80">
-                        Class {selectedClass} ({selectedSection})
-                      </span>
-                    </span>
-                    {assignedClassTeacher ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                        <FaCheckCircle className="text-[10px]" /> Assigned
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full border border-amber-200">
-                        <FaInfoCircle className="text-[10px]" /> Not Assigned
-                      </span>
-                    )}
-                    <span className="text-[10px] text-slate-500 bg-white/90 border border-slate-200 px-2 py-0.5 rounded-full font-medium">
-                      Rule 9: 1 Teacher per Class Only
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 mt-1">
-                    {assignedClassTeacher ? (
-                      <span>
-                        <strong>{assignedClassTeacher.name}</strong> is designated as the primary Class Teacher. They receive daily Period 1 and oversee student attendance and reports.
-                      </span>
-                    ) : (
-                      <span>
-                        Assign a dedicated Class Teacher who will have the first period everyday and manage class records.
-                      </span>
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {/* Class Teacher Select Box & Clear Button */}
-              <div className="flex items-center gap-2.5 w-full lg:w-auto shrink-0">
-                <div className="relative flex-1 lg:w-80">
+            {/* 3. Class Teacher */}
+            <div className="md:col-span-4 lg:col-span-6">
+              <label htmlFor="class-teacher-selector" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <FaCrown className="text-amber-500" />
+                  Class Teacher
+                </span>
+                {assignedClassTeacher ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-100/90 px-2 py-0.5 rounded-full border border-emerald-200">
+                    <FaCheckCircle className="text-[10px]" /> Assigned
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-slate-400 font-medium">
+                    Rule 9: 1 per class
+                  </span>
+                )}
+              </label>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
                   <select
                     id="class-teacher-selector"
                     value={classTeacherId || ''}
                     onChange={(e) => handleSelectClassTeacher(e.target.value)}
-                    className="w-full bg-white border-2 border-amber-300 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 outline-none transition shadow-xs cursor-pointer"
+                    disabled={!selectedClass}
+                    className={`w-full bg-white border-2 ${
+                      classTeacherId ? 'border-amber-400 bg-amber-50/20' : 'border-slate-200'
+                    } focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 outline-none transition shadow-xs cursor-pointer disabled:opacity-50`}
                   >
                     <option value="">-- Assign Class Teacher --</option>
                     {teachers.map((t) => {
@@ -897,7 +852,7 @@ const ClassSubjectTeacher = ({ API_URL, onNavigateToClasses, onNavigateToSubject
                           disabled={isAssignedElsewhere}
                           className={isAssignedElsewhere ? 'text-slate-400 bg-slate-50' : ''}
                         >
-                          {t.name} ({t.role || 'Teacher'}) {isCurrent ? '👑 [Current Class Teacher]' : ''} {isAssignedElsewhere ? `— [Already CT for Class ${otherAssn.class_name} (${otherAssn.section || 'A'})]` : ''}
+                          {t.name} ({t.role || 'Teacher'}) {isCurrent ? '👑 [Current CT]' : ''} {isAssignedElsewhere ? `— [Already CT: Class ${otherAssn.class_name} (${otherAssn.section || 'A'})]` : ''}
                         </option>
                       );
                     })}
@@ -908,99 +863,28 @@ const ClassSubjectTeacher = ({ API_URL, onNavigateToClasses, onNavigateToSubject
                   <button
                     type="button"
                     onClick={() => handleSelectClassTeacher('')}
-                    className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-bold text-xs transition shrink-0 cursor-pointer shadow-xs"
+                    className="p-2.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-bold text-xs transition shrink-0 cursor-pointer shadow-xs"
                     title="Remove Class Teacher"
                   >
                     <FaTrash size={12} />
-                    <span className="hidden sm:inline">Remove</span>
                   </button>
                 )}
               </div>
             </div>
-
-            {/* Active Class Teacher Subjects Status & Quick Assign */}
-            {assignedClassTeacher && (
-              <>
-                {classTeacherSubjects.length === 0 ? (
-                  <div className="mt-4 pt-3.5 border-t border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-rose-50 border border-rose-200 p-3.5 rounded-2xl animate-fade-in shadow-xs">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0" />
-                      <div>
-                        <span className="text-xs font-black text-rose-950 block">
-                          Subject Required for Class Teacher
-                        </span>
-                        <span className="text-[11px] font-medium text-rose-700">
-                          <strong>{assignedClassTeacher.name}</strong> must get a subject to teach in Class {selectedClass} ({selectedSection}).
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-                      <select
-                        value={quickAssignSubjectKey}
-                        onChange={(e) => setQuickAssignSubjectKey(e.target.value)}
-                        className="flex-1 sm:flex-initial bg-white border border-rose-300 focus:border-rose-500 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 outline-none shadow-xs"
-                      >
-                        <option value="">-- Choose Subject to Teach --</option>
-                        {subjectsList.map((s) => {
-                          const numAssigned = (subjectTeachersState[s.key]?.teacher_ids || []).length;
-                          return (
-                            <option key={s.key} value={s.key}>
-                              {s.name} ({numAssigned === 0 ? 'Unassigned' : `${numAssigned} assigned`})
-                            </option>
-                          );
-                        })}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAssignClassTeacherToSubject(quickAssignSubjectKey)}
-                        disabled={!quickAssignSubjectKey}
-                        className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold rounded-xl text-xs shadow-xs transition cursor-pointer flex items-center gap-1.5 shrink-0"
-                      >
-                        <FaPlus size={10} />
-                        <span>Assign Subject</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-4 pt-3.5 border-t border-amber-200/80 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-bold text-slate-700 flex items-center gap-1.5">
-                      <FaBookOpen className="text-amber-600" />
-                      Teaching ({classTeacherSubjects.length}):
-                    </span>
-                    {classTeacherSubjects.map((s) => {
-                      const assignedIds = subjectTeachersState[s.key]?.teacher_ids || [];
-                      const isPrimary = assignedIds[0] === classTeacherId;
-                      return (
-                        <span
-                          key={s.key}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-white text-slate-800 border border-amber-300 shadow-xs"
-                        >
-                          <span>{s.name}</span>
-                          <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-black ${isPrimary ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600'}`}>
-                            {isPrimary ? 'Primary' : 'Co-Teacher'}
-                          </span>
-                          {classTeacherSubjects.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveTeacherFromSubject(s.key, classTeacherId)}
-                              className="text-slate-400 hover:text-red-500 font-bold ml-0.5 cursor-pointer"
-                              title={`Remove from ${s.name}`}
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </span>
-                      );
-                    })}
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 ml-auto flex items-center gap-1">
-                      <FaCheckCircle size={10} /> Active Subject Assigned
-                    </span>
-                  </div>
-                )}
-              </>
-            )}
           </div>
-        )}
+
+          {/* Helpful notice if Class Teacher is assigned but has no subjects yet */}
+          {assignedClassTeacher && classTeacherSubjects.length === 0 && (
+            <div className="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between gap-3 text-xs bg-amber-50 border border-amber-200/70 p-2.5 rounded-xl text-amber-900 animate-fade-in">
+              <div className="flex items-center gap-2">
+                <FaCrown className="text-amber-600 shrink-0 text-sm" />
+                <span>
+                  <strong>{assignedClassTeacher.name}</strong> is selected as Class Teacher. Please assign at least 1 subject to them below using the <span className="font-bold bg-amber-200/80 px-1.5 py-0.5 rounded text-amber-950">+ CT</span> shortcut button.
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Unsaved changes alert banner */}
         {isDirty && (
@@ -1105,31 +989,23 @@ const ClassSubjectTeacher = ({ API_URL, onNavigateToClasses, onNavigateToSubject
           )}
         </div>
       ) : (
-        /* Two-column layout */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* ======================================================== */}
-          {/* LEFT HAND SIDE: Subject List for that Class               */}
-          {/* ======================================================== */}
-          <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm sticky top-4 max-h-[calc(100vh-140px)] flex flex-col">
-            {/* Header & Filter Controls */}
-            <div className="pb-4 border-b border-slate-100 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                    <FaBookOpen className="text-indigo-600" />
-                    Subjects List
-                  </h3>
-                  <span className="text-xs text-slate-500">
-                    Class {selectedClass} • {subjectsList.length} total subjects
-                  </span>
-                </div>
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                  Sec {selectedSection}
-                </span>
+        /* Compact Unified Subject Rows View matching wireframe sketch */
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+          {/* Header & Filter Controls */}
+          <div className="p-4 sm:p-5 border-b border-slate-100 bg-white space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                  <FaBookOpen className="text-indigo-600" />
+                  Class {selectedClass} Subjects ({selectedSection})
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {stats.assigned} of {stats.total} subjects assigned ({stats.percent}%) • {stats.uniqueTeachers} active teachers
+                </p>
               </div>
 
               {/* Search box */}
-              <div className="relative">
+              <div className="relative w-full sm:w-72">
                 <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
                 <input
                   type="text"
@@ -1142,465 +1018,336 @@ const ClassSubjectTeacher = ({ API_URL, onNavigateToClasses, onNavigateToSubject
                   <button
                     type="button"
                     onClick={() => setSearchSubject('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
                   >
                     ✕
                   </button>
                 )}
               </div>
-
-              {/* Category Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11px] font-bold">
-                {[
-                  { id: 'all', label: `All (${subjectsList.length})` },
-                  { id: 'core', label: 'Core' },
-                  { id: 'elective', label: 'Elective' },
-                  { id: 'assigned', label: `Assigned (${stats.assigned})` },
-                  { id: 'unassigned', label: `Unassigned (${stats.unassigned})` }
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setSubjectFilterTab(tab.id)}
-                    className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
-                      subjectFilterTab === tab.id
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
-            {/* Scrollable list of subjects */}
-            <div className="flex-1 overflow-y-auto space-y-2 pt-3 pr-1 custom-scrollbar">
-              {filteredSubjects.length === 0 ? (
-                <div className="text-center py-10 px-4 text-slate-400">
-                  <FaBookOpen className="text-3xl mx-auto mb-2 opacity-30 text-slate-400" />
-                  <p className="text-xs font-semibold">No subjects match the filter</p>
-                </div>
-              ) : (
-                filteredSubjects.map((sub) => {
-                  const assignedIds = (subjectTeachersState[sub.key]?.teacher_ids || []).filter(Boolean);
-                  const isAssigned = assignedIds.length > 0;
-                  const isActive = activeSubjectKey === sub.key;
+            {/* Category Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11px] font-bold">
+              {[
+                { id: 'all', label: `All (${subjectsList.length})` },
+                { id: 'core', label: 'Core' },
+                { id: 'elective', label: 'Elective' },
+                { id: 'assigned', label: `Assigned (${stats.assigned})` },
+                { id: 'unassigned', label: `Unassigned (${stats.unassigned})` }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSubjectFilterTab(tab.id)}
+                  className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap cursor-pointer ${
+                    subjectFilterTab === tab.id
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-                  const assignedTeacherNames = assignedIds
-                    .map(id => teachers.find(t => t.id === id)?.name)
-                    .filter(Boolean);
+          {/* Compact Subject Rows */}
+          <div className="divide-y divide-slate-100">
+            {filteredSubjects.length === 0 ? (
+              <div className="text-center py-12 px-4 text-slate-400">
+                <FaBookOpen className="text-3xl mx-auto mb-2 opacity-30 text-slate-400" />
+                <p className="text-xs font-semibold">No subjects match the filter</p>
+              </div>
+            ) : (
+              filteredSubjects.map((sub, index) => {
+                const assignedIds = (subjectTeachersState[sub.key]?.teacher_ids || []).filter(Boolean);
+                const isPickerOpen = openTeacherPickerKey === sub.key;
 
-                  return (
-                    <div
-                      key={sub.key}
-                      onClick={() => scrollToSubject(sub.key)}
-                      className={`p-3 rounded-2xl border transition-all cursor-pointer ${
-                        isActive
-                          ? 'border-indigo-600 bg-indigo-50/50 shadow-sm ring-2 ring-indigo-500/20'
-                          : 'border-slate-200/80 bg-white hover:border-indigo-300 hover:bg-slate-50/60'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2 mb-1.5">
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-xs font-black text-slate-900 truncate tracking-tight">
-                            {sub.name}
-                          </h4>
-                          <div className="flex items-center gap-1.5 mt-0.5">
+                return (
+                  <div
+                    key={sub.key}
+                    ref={(el) => (subjectRefs.current[sub.key] = el)}
+                    className={`p-3.5 sm:p-4 transition-colors ${
+                      isPickerOpen ? 'bg-indigo-50/30' : 'hover:bg-slate-50/80 bg-white'
+                    }`}
+                  >
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      {/* Left: Subject Info */}
+                      <div className="flex items-center gap-2.5 min-w-[200px] md:w-56 lg:w-64 shrink-0">
+                        <span className="w-6 h-6 rounded-lg bg-slate-100 text-slate-600 font-black text-xs flex items-center justify-center border border-slate-200/80 shrink-0">
+                          {index + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-black text-slate-900 truncate" title={sub.name}>
+                              {sub.name}
+                            </span>
                             {sub.code && (
-                              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
                                 {sub.code}
                               </span>
                             )}
-                            <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                              sub.is_core ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700'
-                            }`}>
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-slate-400">
+                            <span className={`font-semibold ${sub.is_core ? 'text-blue-600' : 'text-purple-600'}`}>
                               {sub.category}
                             </span>
-                          </div>
-                        </div>
-
-                        {/* Status Badge */}
-                        <div className="shrink-0">
-                          {isAssigned ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">
-                              <FaCheckCircle className="text-emerald-600 text-[10px]" />
-                              {assignedIds.length} {assignedIds.length === 1 ? 'Teacher' : 'Teachers'}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                              <FaExclamationTriangle className="text-amber-500 text-[9px]" />
-                              Needs Teacher
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Display assigned teacher names preview */}
-                      {isAssigned && (
-                        <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600 font-medium truncate">
-                          <div className="flex -space-x-1.5 overflow-hidden shrink-0">
-                            {assignedIds.slice(0, 3).map((tId) => {
-                              const t = teachers.find(item => item.id === tId);
-                              const tName = t?.name || 'T';
-                              return (
-                                <div
-                                  key={tId}
-                                  title={tName}
-                                  className={`w-5 h-5 rounded-full ${getAvatarColor(tName)} text-white flex items-center justify-center text-[9px] font-black ring-2 ring-white`}
-                                >
-                                  {tName.charAt(0)}
-                                </div>
-                              );
-                            })}
-                          </div>
-                          <span className="truncate">
-                            {assignedTeacherNames.join(', ')}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Bottom helper */}
-            <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-              <span>Click a subject to jump to assignment</span>
-              {onNavigateToSubjects && (
-                <button
-                  type="button"
-                  onClick={onNavigateToSubjects}
-                  className="text-indigo-600 font-bold hover:underline"
-                >
-                  Edit Subjects →
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* ======================================================== */}
-          {/* RIGHT HAND SIDE: Teacher Assignment Against Every Subject */}
-          {/* ======================================================== */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-black text-slate-900">
-                  Assign Teachers to Class {selectedClass} (Section {selectedSection})
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Assign one primary teacher and optionally one or more co-teachers against each subject.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-500">
-                  {stats.assigned} of {stats.total} configured
-                </span>
-              </div>
-            </div>
-
-            {/* Subject Assignment Cards */}
-            {filteredSubjects.map((sub, index) => {
-              const assignedIds = (subjectTeachersState[sub.key]?.teacher_ids || []).filter(Boolean);
-              const isPickerOpen = openTeacherPickerKey === sub.key;
-
-              return (
-                <div
-                  key={sub.key}
-                  ref={(el) => (subjectRefs.current[sub.key] = el)}
-                  className={`bg-white rounded-3xl p-5 border transition-all duration-200 ${
-                    activeSubjectKey === sub.key
-                      ? 'border-indigo-500 ring-2 ring-indigo-500/10 shadow-md'
-                      : 'border-slate-200/80 shadow-sm hover:border-slate-300'
-                  }`}
-                >
-                  {/* Subject Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-xl bg-slate-100 text-slate-700 font-black text-xs flex items-center justify-center border border-slate-200">
-                        {index + 1}
-                      </span>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-sm font-black text-slate-900 tracking-tight">
-                            {sub.name}
-                          </h4>
-                          {sub.code && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                              {sub.code}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
-                          <span>{sub.category} Subject</span>
-                          <span>•</span>
-                          <span>Marking: {sub.marking_system}</span>
-                          {sub.is_divided_part && (
-                            <>
-                              <span>•</span>
-                              <span className="text-indigo-600 font-semibold">Divided Component</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Quick clear button */}
-                    {assignedIds.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleClearSubjectTeachers(sub.key)}
-                        className="text-xs text-slate-400 hover:text-red-500 font-semibold transition cursor-pointer"
-                        title="Unassign all teachers for this subject"
-                      >
-                        Clear All
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Assigned Teachers List */}
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                        Assigned Teachers ({assignedIds.length})
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        {assignedIds.length === 0
-                          ? 'No teacher assigned'
-                          : assignedIds.length === 1
-                          ? '1 Teacher assigned'
-                          : `${assignedIds.length} Teachers assigned (Primary + Co-Teachers)`}
-                      </span>
-                    </div>
-
-                    {/* Teacher Cards Container */}
-                    <div className="space-y-2">
-                      {assignedIds.map((tId, tIdx) => {
-                        const teacher = teachers.find((t) => t.id === tId);
-                        const isPrimary = tIdx === 0;
-                        const teacherName = teacher?.name || 'Unknown Teacher';
-                        const load = teacherWorkloadMap[tId] || 0;
-
-                        return (
-                          <div
-                            key={tId}
-                            className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
-                              isPrimary
-                                ? 'bg-gradient-to-r from-indigo-50/70 to-blue-50/50 border-indigo-200 shadow-sm'
-                                : 'bg-slate-50 border-slate-200'
-                            }`}
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div
-                                className={`w-9 h-9 rounded-xl ${getAvatarColor(teacherName)} text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm`}
-                              >
-                                {teacherName.charAt(0)}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs font-black text-slate-900 truncate">
-                                    {teacherName}
-                                  </span>
-                                  {isPrimary ? (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-black bg-indigo-600 text-white px-2 py-0.5 rounded-full shadow-xs">
-                                      <FaCrown className="text-amber-300 text-[9px]" /> Primary
-                                    </span>
-                                  ) : (
-                                    <span className="text-[10px] font-bold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">
-                                      Co-Teacher {tIdx}
-                                    </span>
-                                  )}
-                                  {String(tId) === String(classTeacherId) && (
-                                    <span className="inline-flex items-center gap-1 text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full shadow-2xs">
-                                      <FaCrown className="text-amber-600 text-[9px]" /> Class Teacher
-                                    </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 truncate">
-                                  <span>{teacher?.role || 'Staff'}</span>
-                                  {teacher?.email && (
-                                    <>
-                                      <span>•</span>
-                                      <span className="truncate">{teacher.email}</span>
-                                    </>
-                                  )}
-                                  <span>•</span>
-                                  <span className="text-slate-400">Total Load: {load} classes</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Remove button */}
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveTeacherFromSubject(sub.key, tId)}
-                              className="w-8 h-8 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition cursor-pointer shrink-0 ml-2"
-                              title="Remove teacher from this subject"
-                            >
-                              <FaTimes size={13} />
-                            </button>
-                          </div>
-                        );
-                      })}
-
-                      {/* Empty prompt if 0 teachers */}
-                      {assignedIds.length === 0 && (
-                        <div className="p-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 text-center">
-                          <p className="text-xs font-medium text-slate-500 mb-2">
-                            No teacher assigned to this subject yet.
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Add Teacher Button & Dropdown Picker */}
-                    <div className="mt-3 relative" ref={isPickerOpen ? pickerDropdownRef : null}>
-                      {!isPickerOpen ? (
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenTeacherPickerKey(sub.key);
-                              setTeacherSearchQuery('');
-                            }}
-                            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/80 text-indigo-700 font-bold text-xs transition cursor-pointer shadow-xs"
-                          >
-                            <FaUserPlus size={12} />
-                            <span>{assignedIds.length === 0 ? 'Assign Teacher' : '+ Add Co-Teacher'}</span>
-                          </button>
-
-                          {/* 1-Click Quick Assign Class Teacher */}
-                          {classTeacherId && !assignedIds.includes(classTeacherId) && (
-                            <button
-                              type="button"
-                              onClick={() => handleAddTeacherToSubject(sub.key, classTeacherId)}
-                              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs transition cursor-pointer shadow-xs"
-                              title={`Assign Class Teacher (${assignedClassTeacher?.name}) to teach ${sub.name}`}
-                            >
-                              <FaCrown className="text-amber-600 text-xs" />
-                              <span>+ Class Teacher</span>
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="p-3 bg-white rounded-2xl border border-indigo-300 shadow-xl z-30 animate-fade-in space-y-3">
-                          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                            <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                              <FaUserTie className="text-indigo-600" />
-                              Select Teacher for {sub.name}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setOpenTeacherPickerKey(null)}
-                              className="text-slate-400 hover:text-slate-600 text-xs p-1"
-                            >
-                              ✕
-                            </button>
-                          </div>
-
-                          {/* Search teacher */}
-                          <div className="relative">
-                            <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
-                            <input
-                              type="text"
-                              autoFocus
-                              placeholder="Search by teacher name or email..."
-                              value={teacherSearchQuery}
-                              onChange={(e) => setTeacherSearchQuery(e.target.value)}
-                              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-500 outline-none transition"
-                            />
-                          </div>
-
-                          {/* 1-Click Class Teacher Shortcut inside picker */}
-                          {classTeacherId && !assignedIds.includes(classTeacherId) && (
-                            <button
-                              type="button"
-                              onClick={() => handleAddTeacherToSubject(sub.key, classTeacherId)}
-                              className="w-full flex items-center justify-between p-2 rounded-xl bg-gradient-to-r from-amber-50 to-amber-100/80 border border-amber-300 text-amber-950 font-bold text-xs hover:from-amber-100 hover:to-amber-200 transition cursor-pointer shadow-xs"
-                            >
-                              <span className="flex items-center gap-1.5 truncate">
-                                <FaCrown className="text-amber-600 shrink-0" />
-                                <span className="truncate">Assign Class Teacher ({assignedClassTeacher?.name})</span>
-                              </span>
-                              <span className="text-[10px] text-amber-800 bg-amber-200/80 px-2 py-0.5 rounded-md font-black shrink-0">
-                                + Quick Add
-                              </span>
-                            </button>
-                          )}
-
-                          {/* Teachers List */}
-                          <div className="max-h-48 overflow-y-auto space-y-1 custom-scrollbar">
-                            {filteredTeachersForPicker.length === 0 ? (
-                              <div className="text-center py-4 text-xs text-slate-400">
-                                No teachers found matching &quot;{teacherSearchQuery}&quot;
-                              </div>
-                            ) : (
-                              filteredTeachersForPicker.map((t) => {
-                                const isAlreadyAssigned = assignedIds.includes(t.id);
-                                const isCT = String(t.id) === String(classTeacherId);
-                                const load = teacherWorkloadMap[t.id] || 0;
-
-                                return (
-                                  <button
-                                    key={t.id}
-                                    type="button"
-                                    disabled={isAlreadyAssigned}
-                                    onClick={() => handleAddTeacherToSubject(sub.key, t.id)}
-                                    className={`w-full flex items-center justify-between p-2 rounded-xl text-left text-xs transition cursor-pointer ${
-                                      isAlreadyAssigned
-                                        ? 'bg-slate-100 opacity-50 cursor-not-allowed'
-                                        : isCT
-                                        ? 'bg-amber-50/70 hover:bg-amber-100/80 text-amber-950 font-medium border border-amber-200'
-                                        : 'hover:bg-indigo-50 text-slate-700 hover:text-indigo-900'
-                                    }`}
-                                  >
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <div
-                                        className={`w-6 h-6 rounded-lg ${getAvatarColor(t.name)} text-white font-bold text-[10px] flex items-center justify-center shrink-0`}
-                                      >
-                                        {t.name ? t.name.charAt(0) : 'T'}
-                                      </div>
-                                      <div className="truncate">
-                                        <div className="flex items-center gap-1.5">
-                                          <span className="font-bold truncate">{t.name}</span>
-                                          {isCT && (
-                                            <span className="inline-flex items-center gap-1 text-[9px] font-black bg-amber-200 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded">
-                                              <FaCrown className="text-amber-600 text-[8px]" /> Class Teacher
-                                            </span>
-                                          )}
-                                        </div>
-                                        <span className="text-[10px] text-slate-400 block truncate">
-                                          {t.role || 'Teacher'} {t.email ? `• ${t.email}` : ''}
-                                        </span>
-                                      </div>
-                                    </div>
-
-                                    <div className="shrink-0 flex items-center gap-2">
-                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">
-                                        {load} classes
-                                      </span>
-                                      {isAlreadyAssigned ? (
-                                        <span className="text-[10px] font-bold text-slate-400">Selected</span>
-                                      ) : (
-                                        <span className="text-[10px] font-bold text-indigo-600 hover:underline">
-                                          + Assign
-                                        </span>
-                                      )}
-                                    </div>
-                                  </button>
-                                );
-                              })
+                            {sub.is_divided_part && (
+                              <>
+                                <span>•</span>
+                                <span className="text-indigo-600 font-semibold">Divided</span>
+                              </>
                             )}
                           </div>
                         </div>
-                      )}
+                      </div>
+
+                      {/* Center: Assigned Teacher Chips */}
+                      <div className="flex-1 flex flex-wrap items-center gap-1.5 min-w-0">
+                        {assignedIds.length === 0 ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50/80 border border-amber-200/60 px-2.5 py-1 rounded-xl font-medium">
+                            <FaExclamationTriangle className="text-amber-500 text-[10px]" />
+                            No teacher assigned
+                          </span>
+                        ) : (
+                          assignedIds.map((tId, tIdx) => {
+                            const teacher = teachers.find((t) => t.id === tId);
+                            const isPrimary = tIdx === 0;
+                            const isCT = String(tId) === String(classTeacherId);
+                            const teacherName = teacher?.name || 'Teacher';
+
+                            return (
+                              <div
+                                key={tId}
+                                className={`inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-xl text-xs font-bold border transition-all ${
+                                  isCT
+                                    ? 'bg-amber-50 text-amber-950 border-amber-300 shadow-2xs'
+                                    : isPrimary
+                                    ? 'bg-indigo-50/90 text-indigo-950 border-indigo-200 shadow-2xs'
+                                    : 'bg-slate-100 text-slate-800 border-slate-200'
+                                }`}
+                              >
+                                <span
+                                  className={`w-5 h-5 rounded-full ${getAvatarColor(
+                                    teacherName
+                                  )} text-white text-[10px] font-black flex items-center justify-center shrink-0`}
+                                >
+                                  {teacherName.charAt(0)}
+                                </span>
+                                <span className="truncate max-w-[130px]" title={teacherName}>
+                                  {teacherName}
+                                </span>
+                                {isCT && (
+                                  <span className="text-[9px] bg-amber-200/90 text-amber-900 px-1 py-0.2 rounded font-black flex items-center gap-0.5 shrink-0">
+                                    <FaCrown className="text-[8px]" /> CT
+                                  </span>
+                                )}
+                                {isPrimary && !isCT && (
+                                  <span className="text-[9px] bg-indigo-100 text-indigo-700 px-1 py-0.2 rounded font-black shrink-0">
+                                    Primary
+                                  </span>
+                                )}
+                                {/* Remove Teacher (✕ button as sketched) */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveTeacherFromSubject(sub.key, tId)}
+                                  className="w-4 h-4 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-100 flex items-center justify-center transition cursor-pointer shrink-0 ml-0.5"
+                                  title={`Remove ${teacherName} from ${sub.name}`}
+                                >
+                                  <FaTimes size={9} />
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      {/* Right: Action Buttons (+ Add, + CT, Clear) */}
+                      <div className="flex items-center gap-1.5 shrink-0 self-end md:self-center">
+                        {/* 1-Click Class Teacher Quick Button */}
+                        {classTeacherId && !assignedIds.includes(classTeacherId) && (
+                          <button
+                            type="button"
+                            onClick={() => handleAddTeacherToSubject(sub.key, classTeacherId)}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs transition cursor-pointer shadow-2xs"
+                            title={`Assign Class Teacher (${assignedClassTeacher?.name})`}
+                          >
+                            <FaCrown className="text-amber-600 text-[10px]" />
+                            <span>+ CT</span>
+                          </button>
+                        )}
+
+                        {/* + Add Teacher Button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenTeacherPickerKey(isPickerOpen ? null : sub.key);
+                            setTeacherSearchQuery('');
+                          }}
+                          className={`flex items-center gap-1 px-3 py-1.5 rounded-xl border font-bold text-xs transition cursor-pointer shadow-2xs ${
+                            isPickerOpen
+                              ? 'bg-indigo-600 text-white border-indigo-600 ring-2 ring-indigo-200'
+                              : 'bg-white hover:bg-indigo-50 border-indigo-200 text-indigo-700'
+                          }`}
+                          title="Add teacher to this subject"
+                        >
+                          <FaPlus size={10} />
+                          <span>{assignedIds.length === 0 ? 'Add' : 'Add Co-Teacher'}</span>
+                        </button>
+
+                        {/* Clear all teachers from this subject */}
+                        {assignedIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleClearSubjectTeachers(sub.key)}
+                            className="w-7 h-7 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer"
+                            title="Clear all teachers for this subject"
+                          >
+                            <FaTrash size={11} />
+                          </button>
+                        )}
+                      </div>
                     </div>
+
+                    {/* Inline Teacher Picker when this row's + Add is active */}
+                    {isPickerOpen && (
+                      <div
+                        ref={pickerDropdownRef}
+                        className="mt-3 p-3.5 bg-gradient-to-br from-white to-slate-50 border-2 border-indigo-300 rounded-2xl shadow-xl space-y-2.5 animate-fade-in"
+                      >
+                        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                          <span className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                            <FaUserTie className="text-indigo-600" />
+                            Assign Teacher to <span className="text-indigo-700 font-extrabold">{sub.name}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setOpenTeacherPickerKey(null)}
+                            className="text-xs font-bold text-slate-400 hover:text-slate-600 px-2 py-0.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+                          >
+                            ✕ Close
+                          </button>
+                        </div>
+
+                        {/* Search Box */}
+                        <div className="relative">
+                          <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                          <input
+                            type="text"
+                            autoFocus
+                            placeholder="Type teacher name, email, or role to filter..."
+                            value={teacherSearchQuery}
+                            onChange={(e) => setTeacherSearchQuery(e.target.value)}
+                            className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 focus:border-indigo-500 outline-none transition shadow-2xs"
+                          />
+                        </div>
+
+                        {/* 1-Click Class Teacher Quick Option inside picker */}
+                        {classTeacherId && !assignedIds.includes(classTeacherId) && (
+                          <button
+                            type="button"
+                            onClick={() => handleAddTeacherToSubject(sub.key, classTeacherId)}
+                            className="w-full flex items-center justify-between p-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-amber-100/90 border border-amber-300 text-amber-950 font-bold text-xs hover:from-amber-100 hover:to-amber-200 transition cursor-pointer shadow-xs"
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <FaCrown className="text-amber-600 shrink-0" />
+                              <span className="truncate">
+                                Assign Class Teacher: <strong>{assignedClassTeacher?.name}</strong>
+                              </span>
+                            </span>
+                            <span className="text-[10px] text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded-md font-black shrink-0">
+                              + 1-Click Assign
+                            </span>
+                          </button>
+                        )}
+
+                        {/* Teacher List */}
+                        <div className="max-h-56 overflow-y-auto space-y-1 custom-scrollbar pr-1">
+                          {filteredTeachersForPicker.length === 0 ? (
+                            <div className="text-center py-6 text-xs text-slate-400">
+                              No teachers found matching &quot;{teacherSearchQuery}&quot;
+                            </div>
+                          ) : (
+                            filteredTeachersForPicker.map((t) => {
+                              const isAlreadyAssigned = assignedIds.includes(t.id);
+                              const isCT = String(t.id) === String(classTeacherId);
+                              const load = teacherWorkloadMap[t.id] || 0;
+
+                              return (
+                                <button
+                                  key={t.id}
+                                  type="button"
+                                  disabled={isAlreadyAssigned}
+                                  onClick={() => handleAddTeacherToSubject(sub.key, t.id)}
+                                  className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left text-xs transition cursor-pointer ${
+                                    isAlreadyAssigned
+                                      ? 'bg-slate-100 opacity-50 cursor-not-allowed'
+                                      : isCT
+                                      ? 'bg-amber-50/70 hover:bg-amber-100/80 text-amber-950 font-medium border border-amber-200'
+                                      : 'bg-white hover:bg-indigo-50/80 text-slate-700 hover:text-indigo-900 border border-slate-100'
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <div
+                                      className={`w-7 h-7 rounded-xl ${getAvatarColor(
+                                        t.name
+                                      )} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs`}
+                                    >
+                                      {t.name ? t.name.charAt(0) : 'T'}
+                                    </div>
+                                    <div className="truncate">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="font-bold truncate text-slate-900">{t.name}</span>
+                                        {isCT && (
+                                          <span className="inline-flex items-center gap-1 text-[9px] font-black bg-amber-200 text-amber-900 border border-amber-300 px-1.5 py-0.2 rounded">
+                                            <FaCrown className="text-amber-600 text-[8px]" /> Class Teacher
+                                          </span>
+                                        )}
+                                      </div>
+                                      <span className="text-[10px] text-slate-400 block truncate">
+                                        {t.role || 'Teacher'} {t.email ? `• ${t.email}` : ''}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="shrink-0 flex items-center gap-2">
+                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200/60">
+                                      {load} {load === 1 ? 'class' : 'classes'}
+                                    </span>
+                                    {isAlreadyAssigned ? (
+                                      <span className="text-[11px] font-bold text-slate-400">Assigned ✓</span>
+                                    ) : (
+                                      <span className="text-[11px] font-bold text-indigo-600 hover:underline">
+                                        + Assign
+                                      </span>
+                                    )}
+                                  </div>
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
+
+          {/* Footer Helper */}
+          {onNavigateToSubjects && (
+            <div className="p-3 bg-slate-50 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+              <span>Need to modify subjects or parts?</span>
+              <button
+                type="button"
+                onClick={onNavigateToSubjects}
+                className="text-indigo-600 font-bold hover:underline cursor-pointer"
+              >
+                Configure Class Subjects →
+              </button>
+            </div>
+          )}
         </div>
       )}
 

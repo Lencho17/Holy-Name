@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
 const { protectAnyStaff, protectStudent } = require('../middleware/auth');
+const { getEquivalentClasses } = require('../utils/classMapping');
 const {
   getVerificationUrl,
   generateSecureQRToken,
@@ -190,15 +191,16 @@ router.get('/exams/:examId/students', protectAnyStaff, async (req, res) => {
     const routineValidation = await validateExamRoutine(examId, school_id || exam.school_id, class_level);
 
     // 3. Fetch enrolled students with tenant isolation
+    const equivClasses = getEquivalentClasses(class_level);
     let studentsQuery = supabase
       .from('students')
-      .select('id, student_name, admission_id, roll_number, grade, section, guardian_name, contact_number, photo_url, school_id')
-      .eq('grade', class_level)
+      .select('id, student_name, admission_id, roll_number, grade, section, guardian_name, contact_number, school_id')
+      .in('grade', equivClasses)
       .order('roll_number', { ascending: true })
       .order('student_name', { ascending: true });
 
-    if (school_id) studentsQuery = studentsQuery.eq('school_id', school_id);
-    if (section) studentsQuery = studentsQuery.eq('section', section);
+    if (school_id) studentsQuery = studentsQuery.or(`school_id.eq.${school_id},school_id.is.null`);
+    if (section) studentsQuery = studentsQuery.in('section', [String(section).toUpperCase().trim(), String(section).toLowerCase().trim()]);
 
     const { data: students, error: stErr } = await studentsQuery;
     if (stErr) throw stErr;
@@ -345,13 +347,14 @@ router.post('/bulk-release', protectAnyStaff, async (req, res) => {
     }
 
     // 2. Fetch candidate students directly from DB
+    const candidateEquivClasses = getEquivalentClasses(class_level);
     let studentsQuery = supabase
       .from('students')
       .select('id, student_name, grade, section, school_id')
-      .eq('grade', class_level);
+      .in('grade', candidateEquivClasses);
 
-    if (school_id) studentsQuery = studentsQuery.eq('school_id', school_id);
-    if (section) studentsQuery = studentsQuery.eq('section', section);
+    if (school_id) studentsQuery = studentsQuery.or(`school_id.eq.${school_id},school_id.is.null`);
+    if (section) studentsQuery = studentsQuery.in('section', [String(section).toUpperCase().trim(), String(section).toLowerCase().trim()]);
 
     if (mode === 'selected_students' && Array.isArray(studentIds) && studentIds.length > 0) {
       studentsQuery = studentsQuery.in('id', studentIds);

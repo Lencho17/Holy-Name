@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
 const { protectStudent } = require('../middleware/auth');
+const { getEquivalentClasses } = require('../utils/classMapping');
 
 
 function getRoman(numStr) {
@@ -223,11 +224,14 @@ router.get('/timetable', protectStudent, async (req, res) => {
   try {
     const student = req.student;
     const parsed = parseStudentClass(student);
+    const equivClasses = getEquivalentClasses(parsed.classLevel);
+    const secVariants = [String(parsed.section || 'A').toUpperCase(), String(parsed.section || 'A').toLowerCase()];
+
     const { data: timetable, error } = await supabase
       .from('class_timetable')
       .select('*, staff:staff_id(name)')
-      .in('class_level', [parsed.classLevel, getRoman(parsed.classLevel)])
-      .eq('section', parsed.section)
+      .in('class_level', equivClasses)
+      .in('section', secVariants)
       .eq('is_published', true)
       .order('day_of_week', { ascending: true })
       .order('period_number', { ascending: true });
@@ -250,11 +254,12 @@ router.get('/upcoming-exams', protectStudent, async (req, res) => {
   try {
     const student = req.student;
     const parsed = parseStudentClass(student);
+    const equivClasses = getEquivalentClasses(parsed.classLevel);
     
     const { data: upcomingExams, error } = await supabase
       .from('exam_timetable')
       .select('*, exams(name)')
-      .in('class_level', [parsed.classLevel, getRoman(parsed.classLevel)])
+      .in('class_level', equivClasses)
       .eq('is_finalized', true)
       .gte('exam_date', new Date().toISOString().split('T')[0])
       .order('exam_date', { ascending: true });

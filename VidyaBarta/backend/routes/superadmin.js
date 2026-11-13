@@ -415,18 +415,30 @@ router.get('/schools/:id/id-cards-data', protect, async (req, res) => {
     const { id } = req.params;
     
     // Fetch students
-    const { data: students, error: studentError } = await supabase
+    const { data: rawStudents, error: studentError } = await supabase
       .from('students')
-      .select('id, student_name, admission_id, roll_number, class_name, section, blood_group, guardian_name, contact_number, address, dob, photo_url')
-      .eq('school_id', id);
+      .select('id, student_name, admission_id, roll_number, grade, section, blood_group, guardian_name, contact_number, address, date_of_birth')
+      .or(`school_id.eq.${id},school_id.is.null`);
     if (studentError) throw studentError;
 
+    const students = (rawStudents || []).map(s => ({
+      ...s,
+      class_name: s.grade,
+      dob: s.date_of_birth,
+      photo_url: null
+    }));
+
     // Fetch staff
-    const { data: staff, error: staffError } = await supabase
+    const { data: rawStaff, error: staffError } = await supabase
       .from('staff')
-      .select('id, name, employee_id, role, department, blood_group, phone, address, dob, photo_url')
-      .eq('school_id', id);
+      .select('id, name, role, job_profile, blood_group, phone, address, dob, photo_url');
     if (staffError) throw staffError;
+
+    const staff = (rawStaff || []).map(st => ({
+      ...st,
+      department: st.job_profile || st.role || 'General',
+      employee_id: st.id
+    }));
 
     // Fetch school settings for the ID card header/logo
     const { data: settings, error: settingsError } = await supabase

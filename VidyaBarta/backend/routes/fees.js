@@ -1,8 +1,22 @@
 const express = require('express');
 const router = express.Router();
+const multer = require('multer');
 const supabase = require('../config/supabase');
 const { protect } = require('../middleware/auth');
 const { calculateStudentFee } = require('../utils/feeCalculator');
+const { 
+  parseBankStatementCsv, 
+  matchTransactionsWithStatement, 
+  calculate48HourSLA,
+  cleanUtr 
+} = require('../utils/bankStatementReconciler');
+
+// In-memory multer storage for bank statement CSV upload
+const storage = multer.memoryStorage();
+const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
+});
 
 // @desc    Get Fee Structures for School
 // @route   GET /api/fees/structures
@@ -24,15 +38,38 @@ router.get('/structures', protect, async (req, res) => {
 router.put('/structures/:class_level', protect, async (req, res) => {
   try {
     if (!['admin', 'principal', 'developer', 'school_admin', 'superadmin'].includes(req.user.role?.toLowerCase())) return res.status(403).json({ message: 'Forbidden' });
-    const { base_tuition_fee, admission_fee, subject_fees } = req.body;
+    const { base_tuition_fee, admission_fee, subject_fees, semester_fees, fee_components, semesters_count } = req.body;
     
+    // Prepare combined subject_fees JSONB
+    let combinedSubjectFees = (typeof subject_fees === 'object' && subject_fees !== null) ? { ...subject_fees } : {};
+    if (semester_fees) {
+      combinedSubjectFees.semester_fees = semester_fees;
+    }
+    if (fee_components) {
+      combinedSubjectFees.fee_components = fee_components;
+    }
+    if (semesters_count) {
+      combinedSubjectFees.semesters_count = semesters_count;
+    }
+
+    // Default base tuition & admission from semester 1 if not explicitly provided
+    const tuition = base_tuition_fee !== undefined && base_tuition_fee !== '' 
+      ? parseFloat(base_tuition_fee) || 0
+      : (parseFloat(semester_fees?.['1']?.tuition_fee) || 0);
+
+    const admission = admission_fee !== undefined && admission_fee !== ''
+      ? parseFloat(admission_fee) || 0
+      : (parseFloat(semester_fees?.['1']?.new_admission_fees) || 0);
+
+    const schoolId = req.user.school_id || 'b0fbd2ff-17c1-4b04-8a0d-0167cce6020a';
+
     // Upsert structure
     const { data, error } = await supabase.from('fee_structures').upsert({
-      school_id: req.user.school_id,
+      school_id: schoolId,
       class_level: req.params.class_level,
-      base_tuition_fee,
-      admission_fee,
-      subject_fees,
+      base_tuition_fee: tuition,
+      admission_fee: admission,
+      subject_fees: combinedSubjectFees,
       updated_at: new Date()
     }, { onConflict: 'school_id, class_level' }).select().single();
 
@@ -43,7 +80,56 @@ router.put('/structures/:class_level', protect, async (req, res) => {
   }
 });
 
-// @desc    Get School Bank Details
+// @desc    Copy Fee Structure to Other Classes
+// @route   POST /api/fees/structures/copy
+// @access  Private (Admin)
+router.post('/structures/copy', protect, async (req, res) => {
+  try {
+    if (!['admin', 'principal', 'developer', 'school_admin', 'superadmin'].includes(req.user.role?.toLowerCase())) return res.status(403).json({ message: 'Forbidden' });
+    const { source_class_level, target_class_levels, structure } = req.body;
+    const schoolId = req.user.school_id || 'b0fbd2ff-17c1-4b04-8a0d-0167cce6020a';
+
+    if (!Array.isArray(target_class_levels) || target_class_levels.length === 0) {
+      return res.status(400).json({ message: 'Target class levels array is required' });
+    }
+
+    let sourceData = structure;
+    if (!sourceData && source_class_level) {
+      const { data: found } = await supabase
+        .from('fee_structures')
+        .select('*')
+        .eq('school_id', schoolId)
+        .eq('class_level', source_class_level)
+        .maybeSingle();
+      sourceData = found;
+    }
+
+    if (!sourceData) {
+      return res.status(404).json({ message: 'Source fee structure not found' });
+    }
+
+    const rows = target_class_levels.map(targetClass => ({
+      school_id: schoolId,
+      class_level: targetClass,
+      base_tuition_fee: sourceData.base_tuition_fee || 0,
+      admission_fee: sourceData.admission_fee || 0,
+      subject_fees: sourceData.subject_fees || {},
+      updated_at: new Date()
+    }));
+
+    const { data, error } = await supabase
+      .from('fee_structures')
+      .upsert(rows, { onConflict: 'school_id, class_level' })
+      .select();
+
+    if (error) throw error;
+    res.json({ message: `Fee structure copied to ${rows.length} class(es) successfully`, data });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error copying fee structure', error: error.message });
+  }
+});
+
+// @desc    Get School Bank Details (Admin)
 // @route   GET /api/fees/bank-details
 // @access  Private (Admin)
 router.get('/bank-details', protect, async (req, res) => {
@@ -57,19 +143,65 @@ router.get('/bank-details', protect, async (req, res) => {
   }
 });
 
+// @desc    Get Public School Bank & UPI Details (For Student Dues Payment)
+// @route   GET /api/fees/public-bank-details
+// @access  Public
+router.get('/public-bank-details', async (req, res) => {
+  try {
+    let school_id = req.query.school_id;
+    if (!school_id && req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+      try {
+        const jwt = require('jsonwebtoken');
+        const token = req.headers.authorization.split(' ')[1];
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const { data: stu } = await supabase.from('students').select('school_id').eq('id', decoded.id).single();
+        if (stu) school_id = stu.school_id;
+      } catch (e) {}
+    }
+
+    let query = supabase.from('school_bank_details').select('*');
+    if (school_id) {
+      query = query.eq('school_id', school_id);
+    }
+    const { data: bankData } = await query.maybeSingle();
+
+    let schoolName = 'Holy Name Higher Secondary School';
+    if (school_id) {
+      const { data: school } = await supabase.from('schools').select('name').eq('id', school_id).maybeSingle();
+      if (school?.name) schoolName = school.name;
+    }
+
+    const upiId = bankData?.upi_id || 'holyname.fees@sbi';
+
+    res.json({
+      school_name: schoolName,
+      account_holder_name: bankData?.account_holder_name || schoolName,
+      account_number: bankData?.account_number || '',
+      ifsc_code: bankData?.ifsc_code || '',
+      bank_name: bankData?.bank_name || 'State Bank of India',
+      upi_id: upiId,
+      instructions: 'Pay via any UPI app (GPay, PhonePe, Paytm, BHIM) or Net Banking / IMPS. Copy your 12-digit UPI Reference / UTR Number and paste it to submit for bank statement verification (verified within 48 hours).'
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
 // @desc    Update School Bank Details
 // @route   PUT /api/fees/bank-details
 // @access  Private (Admin)
 router.put('/bank-details', protect, async (req, res) => {
   try {
     if (!['admin', 'principal', 'developer', 'school_admin', 'superadmin'].includes(req.user.role?.toLowerCase())) return res.status(403).json({ message: 'Forbidden' });
-    const { account_number, ifsc_code, account_holder_name } = req.body;
+    const { account_number, ifsc_code, account_holder_name, upi_id, bank_name } = req.body;
     
     const { data, error } = await supabase.from('school_bank_details').upsert({
       school_id: req.user.school_id,
       account_number,
       ifsc_code,
       account_holder_name,
+      upi_id: upi_id || null,
+      bank_name: bank_name || null,
       updated_at: new Date()
     }, { onConflict: 'school_id' }).select().single();
 
@@ -130,21 +262,48 @@ router.get('/my-dues', async (req, res) => {
 
     const fee_record_id = `QUARTER-${quarter}`;
 
-    // Check if already paid
-    const { data: tx, error: txError } = await supabase
+    // Check recent transaction status (paid or pending verification)
+    const { data: txList } = await supabase
       .from('transactions')
-      .select('status')
+      .select('*')
       .eq('student_id', studentId)
       .eq('fee_record_id', fee_record_id)
-      .in('status', ['Success', 'completed'])
-      .maybeSingle();
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    const latestTx = txList && txList.length > 0 ? txList[0] : null;
 
     const feeDetails = await calculateStudentFee(studentId, parseInt(quarter) || 1, isNewAdmission === 'true');
     feeDetails.student_name = studentName;
     feeDetails.fee_record_id = fee_record_id;
     feeDetails.school_id = schoolId;
     feeDetails.student_id = studentId;
-    feeDetails.isPaid = !!tx;
+
+    if (latestTx && ['Success', 'completed', 'Verified'].includes(latestTx.status)) {
+      feeDetails.isPaid = true;
+      feeDetails.isPending = false;
+      feeDetails.paymentStatus = 'Paid';
+      feeDetails.transaction = latestTx;
+    } else if (latestTx && ['pending', 'Pending', 'pending_verification'].includes(latestTx.status)) {
+      feeDetails.isPaid = false;
+      feeDetails.isPending = true;
+      feeDetails.paymentStatus = 'Pending Verification';
+      const sla = calculate48HourSLA(latestTx.created_at);
+      feeDetails.transaction = {
+        ...latestTx,
+        sla
+      };
+    } else if (latestTx && ['rejected', 'Failed', 'failed'].includes(latestTx.status)) {
+      feeDetails.isPaid = false;
+      feeDetails.isPending = false;
+      feeDetails.paymentStatus = 'Rejected';
+      feeDetails.transaction = latestTx;
+    } else {
+      feeDetails.isPaid = false;
+      feeDetails.isPending = false;
+      feeDetails.paymentStatus = 'Unpaid';
+      feeDetails.transaction = null;
+    }
     
     res.json(feeDetails);
   } catch (error) {
@@ -249,22 +408,447 @@ router.post('/checkout', async (req, res) => {
   }
 });
 
+// @desc    Submit Transaction ID for Manual / Bank Statement Verification
+// @route   POST /api/fees/submit-transaction
+// @access  Public (Student)
+router.post('/submit-transaction', async (req, res) => {
+  try {
+    const { 
+      admissionId, 
+      contactNumber, 
+      studentId: reqStudentId,
+      quarter, 
+      fee_record_id,
+      transactionId, 
+      paymentMethod = 'UPI',
+      paymentDate,
+      notes 
+    } = req.body;
+
+    if (!transactionId || String(transactionId).trim().length < 6) {
+      return res.status(400).json({ 
+        message: 'A valid Transaction ID / UTR number (at least 6 characters) is required.' 
+      });
+    }
+
+    const cleanTxId = cleanUtr(transactionId);
+    let studentId = reqStudentId;
+    let student;
+
+    // Check student token if present
+    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+      try {
+        const jwt = require('jsonwebtoken');
+        const token = req.headers.authorization.split(' ')[1];
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const { data: stu } = await supabase.from('students').select('*').eq('id', decoded.id).single();
+        if (stu) {
+          studentId = stu.id;
+          student = stu;
+        }
+      } catch (e) {}
+    }
+
+    if (!student) {
+      if (!admissionId || !contactNumber) {
+        return res.status(400).json({ message: 'Admission ID and Contact Number are required' });
+      }
+
+      const { data: foundStudent, error: sErr } = await supabase
+        .from('students')
+        .select('*')
+        .eq('admission_id', admissionId)
+        .eq('contact_number', contactNumber)
+        .maybeSingle();
+
+      if (sErr || !foundStudent) {
+        return res.status(404).json({ message: 'Student not found with provided credentials' });
+      }
+      student = foundStudent;
+      studentId = foundStudent.id;
+    }
+
+    const targetFeeRecordId = fee_record_id || `QUARTER-${quarter || 1}`;
+
+    // 1. UNIQUE CHECK: Check if this transaction ID has already been recorded in the database
+    // We check both raw and cleaned UTR in sbi_reference_id and order_id
+    const { data: existingTxns } = await supabase
+      .from('transactions')
+      .select('id, sbi_reference_id, student_id, status, created_at')
+      .or(`sbi_reference_id.eq.${cleanTxId},sbi_reference_id.eq.${transactionId.trim()}`)
+      .limit(1);
+
+    if (existingTxns && existingTxns.length > 0) {
+      return res.status(400).json({
+        message: `This Transaction ID (${transactionId}) has already been recorded in the database. Each transaction ID can only be saved once. If you believe this is an error, please contact school administration.`
+      });
+    }
+
+    // 2. DUPLICATE PENDING CHECK: Check if student already has a pending or completed transaction for this fee record
+    const { data: currentFeeTxns } = await supabase
+      .from('transactions')
+      .select('id, sbi_reference_id, status, created_at')
+      .eq('student_id', studentId)
+      .eq('fee_record_id', targetFeeRecordId)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    const activeTx = currentFeeTxns && currentFeeTxns.length > 0 ? currentFeeTxns[0] : null;
+
+    if (activeTx) {
+      if (['Success', 'completed', 'Verified'].includes(activeTx.status)) {
+        return res.status(400).json({
+          message: 'This fee schedule has already been paid and verified.'
+        });
+      }
+      if (['pending', 'Pending', 'pending_verification'].includes(activeTx.status)) {
+        return res.status(400).json({
+          message: `A payment with Transaction ID (${activeTx.sbi_reference_id}) is already pending verification for this fee. Verification is completed within 48 hours via bank statement reconciliation.`
+        });
+      }
+    }
+
+    // 3. Compute payable fee amount
+    const feeDetails = await calculateStudentFee(studentId, parseInt(quarter) || 1, false);
+    const gross_amount = feeDetails.total > 0 ? feeDetails.total : (Number(req.body.amount) || 0);
+
+    if (gross_amount <= 0) {
+      return res.status(400).json({ message: 'No dues found to pay for this schedule.' });
+    }
+
+    // 4. Record the pending transaction
+    const insertPayload = {
+      school_id: student.school_id,
+      student_id: studentId,
+      fee_record_id: targetFeeRecordId,
+      gross_amount,
+      platform_fee_amount: 0,
+      transaction_fee_amount: 0,
+      net_to_school: gross_amount,
+      status: 'pending',
+      payment_method: paymentMethod || 'UPI',
+      sbi_reference_id: cleanTxId,
+      order_id: cleanTxId
+    };
+
+    const { data: newTx, error: insertError } = await supabase
+      .from('transactions')
+      .insert(insertPayload)
+      .select()
+      .single();
+
+    if (insertError) {
+      console.error('Error inserting transaction:', insertError);
+      throw insertError;
+    }
+
+    res.json({
+      success: true,
+      message: 'Transaction ID saved successfully! Payment is pending in your account and admin portal for up to 48 hours until verified against bank statement reconciliation.',
+      transaction: newTx,
+      slaNotice: '48-hour verification window initiated. Please check back after bank statement reconciliation.'
+    });
+  } catch (error) {
+    console.error('Submit transaction error:', error);
+    res.status(500).json({ message: 'Failed to submit transaction', error: error.message });
+  }
+});
+
 // @desc    Get School Transactions
 // @route   GET /api/fees/transactions
 // @access  Private (Admin)
 router.get('/transactions', protect, async (req, res) => {
   try {
-    if (!['admin', 'principal', 'developer', 'school_admin', 'superadmin'].includes(req.user.role?.toLowerCase())) return res.status(403).json({ message: 'Forbidden' });
-    const { data, error } = await supabase
+    if (!['admin', 'principal', 'developer', 'school_admin', 'superadmin'].includes(req.user.role?.toLowerCase())) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
+    const { status } = req.query;
+    let query = supabase
       .from('transactions')
-      .select('*, students(student_name, grade)')
+      .select('*, students(student_name, grade, admission_id, contact_number)')
       .eq('school_id', req.user.school_id)
       .order('created_at', { ascending: false });
 
+    if (status === 'pending') {
+      query = query.in('status', ['pending', 'Pending', 'pending_verification']);
+    } else if (status === 'verified') {
+      query = query.in('status', ['Success', 'completed', 'Verified']);
+    } else if (status === 'rejected') {
+      query = query.in('status', ['rejected', 'Failed', 'failed']);
+    }
+
+    const { data, error } = await query;
     if (error) throw error;
-    res.json(data);
+
+    // Decorate transactions with 48h SLA metrics and fallback student info
+    const transactionsWithSLA = (data || []).map(tx => {
+      const isPending = ['pending', 'Pending', 'pending_verification'].includes(tx.status);
+      
+      let studentObj = tx.students;
+      if (!studentObj && tx.sbi_response) {
+        studentObj = {
+          student_name: tx.sbi_response.student_name || 'Admission Applicant',
+          grade: tx.sbi_response.grade || 'New Admission',
+          admission_id: tx.sbi_response.ref_num || (tx.fee_record_id?.startsWith('ADMISSION-') ? tx.fee_record_id.replace('ADMISSION-', '') : 'N/A'),
+          contact_number: tx.sbi_response.contact_number || '-'
+        };
+      }
+
+      return {
+        ...tx,
+        students: studentObj,
+        is_pending: isPending,
+        sla: isPending ? calculate48HourSLA(tx.created_at) : null
+      };
+    });
+
+    res.json(transactionsWithSLA);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// @desc    Reconcile Bank Statement CSV with Pending Payments
+// @route   POST /api/fees/reconcile-statement
+// @access  Private (Admin)
+router.post('/reconcile-statement', protect, upload.single('statement'), async (req, res) => {
+  try {
+    if (!['admin', 'principal', 'developer', 'school_admin', 'superadmin'].includes(req.user.role?.toLowerCase())) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
+    let csvContent = '';
+    if (req.file) {
+      csvContent = req.file.buffer.toString('utf-8');
+    } else if (req.body.csvText) {
+      csvContent = req.body.csvText;
+    } else {
+      return res.status(400).json({ message: 'Please upload a bank statement CSV file or provide csvText' });
+    }
+
+    // 1. Parse statement
+    const { headers, entries } = parseBankStatementCsv(csvContent);
+
+    if (entries.length === 0) {
+      return res.status(400).json({ 
+        message: 'No credit/deposit entries found in the statement. Please verify that the statement contains deposit rows.' 
+      });
+    }
+
+    // 2. Fetch all pending transactions for this school
+    let query = supabase
+      .from('transactions')
+      .select('*, students(student_name, grade, admission_id, contact_number)')
+      .in('status', ['pending', 'Pending', 'pending_verification']);
+
+    if (req.user.school_id) {
+      query = query.eq('school_id', req.user.school_id);
+    }
+
+    const { data: pendingTxns, error: txError } = await query;
+    if (txError) throw txError;
+
+    // 3. Match transactions with statement
+    const reconciliation = matchTransactionsWithStatement({
+      pendingTransactions: pendingTxns || [],
+      statementEntries: entries
+    });
+
+    // 4. Update matched transactions to 'Success' in DB and credit wallet
+    let verifiedCount = 0;
+    for (const match of reconciliation.matched) {
+      try {
+        const { error: updErr } = await supabase
+          .from('transactions')
+          .update({
+            status: 'Success',
+            sbi_response: {
+              reconciled_at: new Date().toISOString(),
+              verification_method: 'bank_statement_csv',
+              statement_date: match.statementDate,
+              statement_narration: match.statementNarration,
+              statement_row: match.statementRow,
+              verified_by: req.user.id || 'admin'
+            }
+          })
+          .eq('id', match.transactionId);
+
+        if (!updErr) {
+          verifiedCount++;
+
+          // Credit school escrow wallet
+          if (match.schoolId) {
+            let { data: wallet } = await supabase
+              .from('school_wallets')
+              .select('*')
+              .eq('school_id', match.schoolId)
+              .maybeSingle();
+
+            const netAmount = Number(match.netToSchool) || Number(match.amount);
+            if (wallet) {
+              const newBalance = Number(wallet.balance) + netAmount;
+              await supabase
+                .from('school_wallets')
+                .update({ balance: newBalance, last_updated: new Date() })
+                .eq('id', wallet.id);
+
+              await supabase.from('wallet_ledger').insert({
+                school_id: match.schoolId,
+                type: 'credit',
+                amount: netAmount,
+                balance_after: newBalance,
+                reference_type: 'bank_reconciliation',
+                reference_id: match.transactionId,
+                description: `Bank statement auto-verified fee payment for ${match.studentName} (${match.admissionId}) - UTR: ${match.matchedUtr}`
+              });
+            }
+          }
+
+          // If this was an admission transaction, update admissions and student status
+          if (match.feeRecordId && match.feeRecordId.startsWith('ADMISSION-')) {
+            const refNum = match.feeRecordId.replace('ADMISSION-', '');
+            await supabase
+              .from('admissions')
+              .update({ payment_status: 'paid', admission_fee_paid: true })
+              .eq('reference_number', refNum);
+
+            const { data: stu } = await supabase.from('students').select('*').eq('admission_id', refNum).maybeSingle();
+            if (stu) {
+              await supabase.from('students').update({ admission_fee_paid: true }).eq('id', stu.id);
+            }
+          }
+        }
+      } catch (err) {
+        console.error(`Error auto-verifying transaction ${match.transactionId}:`, err);
+      }
+    }
+
+    res.json({
+      success: true,
+      message: `Reconciliation complete: ${verifiedCount} payment(s) successfully verified and credited!`,
+      summary: {
+        ...reconciliation.summary,
+        verifiedCount
+      },
+      matched: reconciliation.matched,
+      amountMismatches: reconciliation.amountMismatches,
+      unmatchedPending: reconciliation.unmatchedPending,
+      unclaimedBankCredits: reconciliation.unclaimedBankCredits
+    });
+
+  } catch (error) {
+    console.error('Reconciliation error:', error);
+    res.status(500).json({ message: error.message || 'Failed to process bank statement reconciliation' });
+  }
+});
+
+// @desc    Manually Verify & Approve a Pending Transaction
+// @route   PUT /api/fees/transactions/:id/verify
+// @access  Private (Admin)
+router.put('/transactions/:id/verify', protect, async (req, res) => {
+  try {
+    if (!['admin', 'principal', 'developer', 'school_admin', 'superadmin'].includes(req.user.role?.toLowerCase())) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
+    const { id } = req.params;
+    const { data: tx, error: fErr } = await supabase.from('transactions').select('*').eq('id', id).single();
+    if (fErr || !tx) return res.status(404).json({ message: 'Transaction not found' });
+
+    const { data: updated, error: uErr } = await supabase
+      .from('transactions')
+      .update({
+        status: 'Success',
+        sbi_response: {
+          reconciled_at: new Date().toISOString(),
+          verification_method: 'admin_manual',
+          verified_by: req.user.id || req.user.name || 'admin'
+        }
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (uErr) throw uErr;
+
+    // Credit school wallet
+    const netAmount = Number(tx.net_to_school) || Number(tx.gross_amount);
+    let { data: wallet } = await supabase.from('school_wallets').select('*').eq('school_id', tx.school_id).maybeSingle();
+    if (wallet) {
+      const newBal = Number(wallet.balance) + netAmount;
+      await supabase.from('school_wallets').update({ balance: newBal, last_updated: new Date() }).eq('id', wallet.id);
+      await supabase.from('wallet_ledger').insert({
+        school_id: tx.school_id,
+        type: 'credit',
+        amount: netAmount,
+        balance_after: newBal,
+        reference_type: 'manual_verification',
+        reference_id: tx.id,
+        description: `Manual admin verification of payment - Ref: ${tx.sbi_reference_id}`
+      });
+    }
+
+    // If this was an admission transaction, update admissions & student
+    if (tx.fee_record_id && tx.fee_record_id.startsWith('ADMISSION-')) {
+      const refNum = tx.fee_record_id.replace('ADMISSION-', '');
+      await supabase
+        .from('admissions')
+        .update({ payment_status: 'paid', admission_fee_paid: true })
+        .eq('reference_number', refNum);
+
+      const { data: stu } = await supabase.from('students').select('*').eq('admission_id', refNum).maybeSingle();
+      if (stu) {
+        await supabase.from('students').update({ admission_fee_paid: true }).eq('id', stu.id);
+      }
+    }
+
+    res.json({ success: true, message: 'Transaction verified successfully', transaction: updated });
+  } catch (error) {
+    res.status(500).json({ message: 'Verification failed', error: error.message });
+  }
+});
+
+// @desc    Reject a Pending Transaction (e.g. invalid UTR)
+// @route   PUT /api/fees/transactions/:id/reject
+// @access  Private (Admin)
+router.put('/transactions/:id/reject', protect, async (req, res) => {
+  try {
+    if (!['admin', 'principal', 'developer', 'school_admin', 'superadmin'].includes(req.user.role?.toLowerCase())) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
+    const { id } = req.params;
+    const { reason = 'Transaction ID not found in bank statement' } = req.body;
+
+    const { data: updated, error } = await supabase
+      .from('transactions')
+      .update({
+        status: 'rejected',
+        sbi_response: {
+          rejection_reason: reason,
+          rejected_at: new Date().toISOString(),
+          rejected_by: req.user.id || req.user.name || 'admin'
+        }
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // If this was an admission transaction, update admissions status to rejected
+    if (tx.fee_record_id && tx.fee_record_id.startsWith('ADMISSION-')) {
+      const refNum = tx.fee_record_id.replace('ADMISSION-', '');
+      await supabase
+        .from('admissions')
+        .update({ payment_status: 'rejected' })
+        .eq('reference_number', refNum);
+    }
+
+    res.json({ success: true, message: 'Transaction marked as rejected', transaction: updated });
+  } catch (error) {
+    res.status(500).json({ message: 'Rejection failed', error: error.message });
   }
 });
 

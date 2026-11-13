@@ -3,26 +3,70 @@
  * Implements all 17 School Timetable Rules + Daily Workload Constraints
  */
 
+const normalizeClassName = (clsStr) => {
+  if (!clsStr) return '';
+  let s = String(clsStr).trim().toUpperCase();
+  s = s.replace(/^(CLASS|GRADE|STD|STANDARD)\s*[-:]?\s*/i, '').trim();
+  const romanMap = {
+    'I': '1', 'II': '2', 'III': '3', 'IV': '4', 'V': '5',
+    'VI': '6', 'VII': '7', 'VIII': '8', 'IX': '9', 'X': '10',
+    'XI': '11', 'XII': '12'
+  };
+  const hsMatch = s.match(/^(XI|XII|11|12)[\s\-_(]*(SCIENCE|SCI|COMMERCE|COM|ARTS)[\s\-_)]*/i);
+  if (hsMatch) {
+    const num = romanMap[hsMatch[1]] || hsMatch[1];
+    const stream = hsMatch[2].startsWith('SCI') ? 'SCIENCE' : hsMatch[2].startsWith('COM') ? 'COM' : 'ARTS';
+    return `${num}-${stream}`;
+  }
+  if (romanMap[s]) return romanMap[s];
+  return s;
+};
+
 const parseClassLevel = (clsStr) => {
   if (!clsStr) return 5;
-  const s = String(clsStr).trim().toUpperCase();
+  let s = String(clsStr).trim().toUpperCase();
   if (s.includes('NURSERY') || s.includes('PPE')) return 0;
   if (s.includes('KG-I') || s.includes('LKG')) return 0.3;
   if (s.includes('KG-II') || s.includes('UKG')) return 0.6;
-  if (s === 'I' || s === '1' || s.startsWith('CLASS 1') || s.startsWith('1-')) return 1;
-  if (s === 'II' || s === '2' || s.startsWith('CLASS 2') || s.startsWith('2-')) return 2;
-  if (s === 'III' || s === '3' || s.startsWith('CLASS 3') || s.startsWith('3-')) return 3;
-  if (s === 'IV' || s === '4' || s.startsWith('CLASS 4') || s.startsWith('4-')) return 4;
-  if (s === 'V' || s === '5' || s.startsWith('CLASS 5') || s.startsWith('5-')) return 5;
-  if (s === 'VI' || s === '6' || s.startsWith('CLASS 6') || s.startsWith('6-')) return 6;
-  if (s === 'VII' || s === '7' || s.startsWith('CLASS 7') || s.startsWith('7-')) return 7;
-  if (s === 'VIII' || s === '8' || s.startsWith('CLASS 8') || s.startsWith('8-')) return 8;
-  if (s === 'IX' || s === '9' || s.startsWith('CLASS 9') || s.startsWith('9-')) return 9;
-  if (s === 'X' || s === '10' || s.startsWith('CLASS 10') || s.startsWith('10-')) return 10;
-  if (s.includes('XII') || s.includes('12')) return 12;
-  if (s.includes('XI') || s.includes('11')) return 11;
-  const num = parseInt(s.replace(/[^0-9]/g, ''));
-  return isNaN(num) ? 5 : num;
+  s = s.replace(/^(CLASS|GRADE|STD|STANDARD)\s*[-:]?\s*/i, '').trim();
+
+  if (s.startsWith('XII') || s.startsWith('12') || s.includes('12-')) return 12;
+  if (s.startsWith('XI') || s.startsWith('11') || s.includes('11-')) return 11;
+  if (s === 'X' || s.startsWith('X-') || s === '10' || s.startsWith('10-')) return 10;
+  if (s === 'IX' || s.startsWith('IX-') || s === '9' || s.startsWith('9-')) return 9;
+  if (s === 'VIII' || s.startsWith('VIII-') || s === '8' || s.startsWith('8-')) return 8;
+  if (s === 'VII' || s.startsWith('VII-') || s === '7' || s.startsWith('7-')) return 7;
+  if (s === 'VI' || s.startsWith('VI-') || s === '6' || s.startsWith('6-')) return 6;
+  if (s === 'V' || s.startsWith('V-') || s === '5' || s.startsWith('5-')) return 5;
+  if (s === 'IV' || s.startsWith('IV-') || s === '4' || s.startsWith('4-')) return 4;
+  if (s === 'III' || s.startsWith('III-') || s === '3' || s.startsWith('3-')) return 3;
+  if (s === 'II' || s.startsWith('II-') || s === '2' || s.startsWith('2-')) return 2;
+  if (s === 'I' || s.startsWith('I-') || s === '1' || s.startsWith('1-')) return 1;
+
+  const numMatch = s.match(/\b([1-9]|1[0-2])\b/);
+  if (numMatch) return parseInt(numMatch[1], 10);
+  return 5;
+};
+
+const isMatchingClass = (c1, c2) => {
+  if (!c1 || !c2) return false;
+  if (String(c1).trim().toLowerCase() === String(c2).trim().toLowerCase()) return true;
+  const n1 = normalizeClassName(c1);
+  const n2 = normalizeClassName(c2);
+  if (n1 && n2 && n1 === n2) return true;
+  const p1 = parseClassLevel(c1);
+  const p2 = parseClassLevel(c2);
+  if (p1 > 0 && p1 === p2) {
+    if (p1 >= 11) {
+      const s1 = String(c1).toUpperCase();
+      const s2 = String(c2).toUpperCase();
+      const stream1 = s1.includes('SCI') ? 'SCI' : s1.includes('COM') ? 'COM' : s1.includes('ART') ? 'ART' : '';
+      const stream2 = s2.includes('SCI') ? 'SCI' : s2.includes('COM') ? 'COM' : s2.includes('ART') ? 'ART' : '';
+      if (stream1 && stream2) return stream1 === stream2;
+    }
+    return true;
+  }
+  return false;
 };
 
 const DEFAULT_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -108,7 +152,8 @@ async function generateSchoolTimetable({
   startTime = '09:00',
   endTime = '14:00',
   periodDuration = 40,
-  breakDuration = 30
+  breakDuration = 30,
+  is_published = false
 }) {
   // 1. Fetch raw data
   let classConfigQuery = supabase.from('school_class_configs').select('*');
@@ -118,7 +163,6 @@ async function generateSchoolTimetable({
 
   if (school_id) {
     classConfigQuery = classConfigQuery.eq('school_id', school_id);
-    staffQuery = staffQuery.eq('school_id', school_id);
     assignmentQuery = assignmentQuery.eq('school_id', school_id);
     subjectMappingQuery = subjectMappingQuery.eq('school_id', school_id);
   }
@@ -135,29 +179,58 @@ async function generateSchoolTimetable({
     subjectMappingQuery
   ]);
 
-  const teachers = staffMembers || [];
+  let teachers = staffMembers || [];
+  if (teachers.length === 0 && school_id) {
+    const { data: allStaff } = await supabase.from('staff').select('id, name, email, role');
+    if (allStaff && allStaff.length > 0) {
+      teachers = allStaff;
+    }
+  }
   if (teachers.length === 0) {
-    throw new Error('No teachers registered in the system. Please add or upload teachers first.');
+    // If no teachers registered yet, provide placeholder teachers so structure generation works smoothly
+    teachers = [
+      { id: null, name: 'Subject Teacher', role: 'Teacher' }
+    ];
   }
 
   // 2. Prepare classes and sections list
-  let activeConfigs = classConfigs || [];
+  let activeConfigs = [];
   if (targetClassLevels && targetClassLevels.length > 0) {
-    activeConfigs = activeConfigs.filter(c => targetClassLevels.includes(c.class_level));
-  }
+    // Match against targetClassLevels using fuzzy/normalized class matching
+    (classConfigs || []).forEach(cfg => {
+      const match = targetClassLevels.find(target => isMatchingClass(cfg.class_level, target));
+      if (match) {
+        activeConfigs.push({
+          ...cfg,
+          class_level: match // use caller's requested target format so output matches exactly
+        });
+      }
+    });
 
-  // Fallback default classes if none configured
-  if (activeConfigs.length === 0) {
-    activeConfigs = [
-      { class_level: 'III', sections: 'A,B,C' },
-      { class_level: 'IV', sections: 'A,B,C' },
-      { class_level: 'V', sections: 'A,B,C' },
-      { class_level: 'VI', sections: 'A,B,C' },
-      { class_level: 'VII', sections: 'A,B,C' },
-      { class_level: 'VIII', sections: 'A,B,C' },
-      { class_level: 'IX', sections: 'A,B,C' },
-      { class_level: 'X', sections: 'A,B,C' }
-    ];
+    // If any requested targetClassLevel was not configured in DB, provision it directly!
+    targetClassLevels.forEach(targetLevel => {
+      const alreadyIn = activeConfigs.some(cfg => isMatchingClass(cfg.class_level, targetLevel));
+      if (!alreadyIn) {
+        activeConfigs.push({
+          class_level: targetLevel,
+          sections: 'A,B,C'
+        });
+      }
+    });
+  } else {
+    activeConfigs = classConfigs && classConfigs.length > 0 ? [...classConfigs] : [];
+    if (activeConfigs.length === 0) {
+      activeConfigs = [
+        { class_level: 'III', sections: 'A,B,C' },
+        { class_level: 'IV', sections: 'A,B,C' },
+        { class_level: 'V', sections: 'A,B,C' },
+        { class_level: 'VI', sections: 'A,B,C' },
+        { class_level: 'VII', sections: 'A,B,C' },
+        { class_level: 'VIII', sections: 'A,B,C' },
+        { class_level: 'IX', sections: 'A,B,C' },
+        { class_level: 'X', sections: 'A,B,C' }
+      ];
+    }
   }
 
   // Sort classes by academic hierarchy
@@ -264,6 +337,41 @@ async function generateSchoolTimetable({
     }
   };
 
+  // Pre-load existing schedules of other classes if generating for target classes,
+  // ensuring zero clashes with the rest of the school!
+  if (targetClassLevels && targetClassLevels.length > 0 && supabase) {
+    try {
+      const { data: existingTimetables } = await supabase
+        .from('class_timetable')
+        .select('class_level, section, day_of_week, period_number, subject, staff_id');
+
+      if (existingTimetables && existingTimetables.length > 0) {
+        existingTimetables.forEach(entry => {
+          const isTarget = targetClassLevels.some(tc => isMatchingClass(entry.class_level, tc));
+          if (isTarget) return; // Skip class being generated
+
+          if (entry.staff_id && entry.day_of_week && entry.period_number) {
+            bookTeacher(entry.staff_id, entry.day_of_week, entry.period_number, entry.subject);
+          }
+
+          const subUpper = (entry.subject || '').toUpperCase();
+          if (subUpper.includes('GAMES') || subUpper.includes('DRILL')) {
+            const pgKey = `${entry.day_of_week}_${entry.period_number}`;
+            if (!playgroundSchedule[pgKey]) {
+              playgroundSchedule[pgKey] = {
+                type: subUpper.includes('DRILL') ? 'DRILL' : 'GAMES',
+                class_levels: [entry.class_level],
+                sections: [entry.section]
+              };
+            }
+          }
+        });
+      }
+    } catch (preloadErr) {
+      console.warn('Could not preload existing class timetables for conflict-avoidance:', preloadErr.message);
+    }
+  }
+
   const weekdayTimings = computePeriodTimings({
     startTime,
     endTime,
@@ -317,10 +425,8 @@ async function generateSchoolTimetable({
 
   // Helper to get mapped primary and secondary teachers for a class, section & subject (supports divided parts)
   const getMappedTeachers = (classLevel, section, subjectName) => {
-    const normClass = String(classLevel).replace(/^Class\s*/i, '').trim();
     const assn = (classAssignments || []).find(a => {
-      const aNorm = String(a.class_name).replace(/^Class\s*/i, '').trim();
-      return aNorm.toLowerCase() === normClass.toLowerCase() &&
+      return isMatchingClass(a.class_name, classLevel) &&
              (!a.section || a.section.toLowerCase() === String(section).toLowerCase());
     });
 
@@ -377,10 +483,8 @@ async function generateSchoolTimetable({
   };
 
   const getClassTeacher = (classLevel, section) => {
-    const normClass = String(classLevel).replace(/^Class\s*/i, '').trim();
     const assn = (classAssignments || []).find(a => {
-      const aNorm = String(a.class_name).replace(/^Class\s*/i, '').trim();
-      return aNorm.toLowerCase() === normClass.toLowerCase() &&
+      return isMatchingClass(a.class_name, classLevel) &&
              (!a.section || a.section.toLowerCase() === String(section).toLowerCase());
     });
     return assn?.class_teacher_id || null;
@@ -579,7 +683,7 @@ async function generateSchoolTimetable({
 
     if (classTeacherId) {
       const mappedSubjects = (classAssignments || [])
-        .find(a => String(a.class_name).replace(/^Class\s*/i, '').trim().toLowerCase() === String(cs.class_level).replace(/^Class\s*/i, '').trim().toLowerCase())
+        .find(a => isMatchingClass(a.class_name, cs.class_level))
         ?.subject_teachers?.filter(st => 
           st.teacher_id === classTeacherId || 
           st.secondary_teacher_id === classTeacherId || 
@@ -678,8 +782,8 @@ async function generateSchoolTimetable({
         const maxP = day === 'Saturday' ? saturdayPeriods : weekdayPeriods;
         for (let p = 3; p <= maxP; p++) {
           if (!grid[cs.class_level][cs.section][day][p]?.subject) {
-            const { primaryId, secondaryId } = pickTeachersForSubject(cs.class_level, cs.section, day, p, 'Computer Education');
-            assignSlot(cs.class_level, cs.section, day, p, 'Computer Education', primaryId, secondaryId);
+            const { primaryId, secondaryId } = pickTeachersForSubject(cs.class_level, cs.section, day, p, 'Computer');
+            assignSlot(cs.class_level, cs.section, day, p, 'Computer', primaryId, secondaryId);
             break;
           }
         }
@@ -696,36 +800,60 @@ async function generateSchoolTimetable({
   allClassSections.forEach(cs => {
     let coreSubjects = [];
     if (cs.levelNum <= 8) {
-      // Rule 13: Mathematics, Science/EVS, Social, Assamese, Hindi, English
-      coreSubjects = [
-        { name: 'Mathematics', targetPerWeek: 6 },
-        { name: cs.levelNum <= 2 ? 'EVS' : 'Science', targetPerWeek: 6 },
-        { name: 'English', targetPerWeek: 6 },
-        { name: 'Social Studies', targetPerWeek: 5 },
-        { name: 'Assamese (MIL)', targetPerWeek: 5 },
-        { name: 'Hindi', targetPerWeek: 5 }
-      ];
+      // Check if subjects are configured in school_subjects for this class
+      const configuredForClass = (schoolSubjects || []).filter(s => isMatchingClass(s.class_level, cs.class_level));
+      if (configuredForClass && configuredForClass.length > 0) {
+        configuredForClass.forEach(s => {
+          const sName = (s.subjects?.name || s.name || '').trim();
+          if (!sName) return;
+          const upper = sName.toUpperCase();
+          if (['GAMES', 'DRILL', 'MORAL SCIENCE', 'GENERAL KNOWLEDGE', 'RECESS', 'BREAK'].includes(upper)) return;
+          if (!coreSubjects.some(c => c.name.toLowerCase() === sName.toLowerCase())) {
+            coreSubjects.push({ name: sName, targetPerWeek: s.is_core ? 6 : 5 });
+          }
+        });
+      }
+      if (coreSubjects.length === 0) {
+        // Rule 13: Mathematics, Science/EVS, Social Studies, Assamese, Hindi, English
+        coreSubjects = [
+          { name: 'Mathematics', targetPerWeek: 6 },
+          { name: cs.levelNum <= 2 ? 'EVS' : 'Science', targetPerWeek: 6 },
+          { name: 'English', targetPerWeek: 6 },
+          { name: 'Social Studies', targetPerWeek: 5 },
+          { name: 'Assamese', targetPerWeek: 5 },
+          { name: 'Hindi', targetPerWeek: 5 }
+        ];
+      }
     } else if (cs.levelNum <= 10) {
-      // Rule 14: Mathematics, Science, Social, MIL, Elective, English
-      coreSubjects = [
-        { name: 'Mathematics', targetPerWeek: 6 },
-        { name: 'Science', targetPerWeek: 6 },
-        { name: 'English', targetPerWeek: 6 },
-        { name: 'Social Science', targetPerWeek: 5 },
-        { name: 'MIL (Assamese/Hindi)', targetPerWeek: 5 },
-        { name: 'Elective (Computer/Adv Math)', targetPerWeek: 5 }
-      ];
+      // Check if subjects are configured in school_subjects for this class
+      const configuredForClass = (schoolSubjects || []).filter(s => isMatchingClass(s.class_level, cs.class_level));
+      if (configuredForClass && configuredForClass.length > 0) {
+        configuredForClass.forEach(s => {
+          const sName = (s.subjects?.name || s.name || '').trim();
+          if (!sName) return;
+          const upper = sName.toUpperCase();
+          if (['GAMES', 'DRILL', 'MORAL SCIENCE', 'GENERAL KNOWLEDGE', 'RECESS', 'BREAK'].includes(upper)) return;
+          if (!coreSubjects.some(c => c.name.toLowerCase() === sName.toLowerCase())) {
+            coreSubjects.push({ name: sName, targetPerWeek: s.is_core ? 6 : 5 });
+          }
+        });
+      }
+      if (coreSubjects.length === 0) {
+        // Rule 14: Mathematics, Science, Social Studies, Assamese, Computer, English
+        coreSubjects = [
+          { name: 'Mathematics', targetPerWeek: 6 },
+          { name: 'Science', targetPerWeek: 6 },
+          { name: 'English', targetPerWeek: 6 },
+          { name: 'Social Studies', targetPerWeek: 5 },
+          { name: 'Assamese', targetPerWeek: 5 },
+          { name: 'Computer', targetPerWeek: 5 }
+        ];
+      }
     } else {
       // =========================================================================
       // RULE 20: HS (CLASSES XI & XII) MULTI-PART SUBJECT EQUAL ALLOCATION
       // =========================================================================
-      const normCls = String(cs.class_level).replace(/^Class\s*/i, '').trim().toLowerCase();
-      const rawSubs = (schoolSubjects || []).filter(s => {
-        const sNorm = String(s.class_level).replace(/^Class\s*/i, '').trim().toLowerCase();
-        return sNorm === normCls ||
-               (normCls.startsWith('xi-') && sNorm === 'xi') ||
-               (normCls.startsWith('xii-') && sNorm === 'xii');
-      });
+      const rawSubs = (schoolSubjects || []).filter(s => isMatchingClass(s.class_level, cs.class_level));
 
       // Deduplicate and index by subject name
       const academicMap = new Map();
@@ -996,7 +1124,7 @@ async function generateSchoolTimetable({
             staff_id: cell.staff_id || null,
             start_time: cell.start_time,
             end_time: cell.end_time,
-            is_published: false
+            is_published: !!is_published
           });
 
           // Secondary teacher / co-teacher entry (if assigned and distinct)
@@ -1010,7 +1138,7 @@ async function generateSchoolTimetable({
               staff_id: cell.secondary_staff_id,
               start_time: cell.start_time,
               end_time: cell.end_time,
-              is_published: false
+              is_published: !!is_published
             });
           }
         }
@@ -1199,6 +1327,8 @@ module.exports = {
   generateSchoolTimetable,
   computePeriodTimings,
   parseClassLevel,
+  isMatchingClass,
+  normalizeClassName,
   DEFAULT_DAYS,
   DEFAULT_WEEKDAY_TIMINGS,
   DEFAULT_SATURDAY_TIMINGS

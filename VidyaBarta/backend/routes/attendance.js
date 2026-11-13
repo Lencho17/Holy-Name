@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
 const supabase = require('../config/supabase');
+const { getEquivalentClasses } = require('../utils/classMapping');
 
 // --- STUDENT ATTENDANCE ---
 
@@ -10,13 +11,24 @@ const supabase = require('../config/supabase');
 // @access  Private (Admin)
 router.get('/students', protect, async (req, res) => {
   try {
-    const { date, grade } = req.query; // we assume 'grade' maps to class_level in students table
+    const { date, grade, section } = req.query; // we assume 'grade' maps to class_level in students table
     
     // First, fetch students in the grade
-    let studentsQuery = supabase.from('students').select('id, student_name, admission_id, grade');
-    if (grade) {
-      studentsQuery = studentsQuery.eq('grade', grade);
+    let studentsQuery = supabase.from('students').select('id, student_name, admission_id, grade, section');
+    
+    if (req.user && req.user.school_id) {
+      studentsQuery = studentsQuery.or(`school_id.eq.${req.user.school_id},school_id.is.null`);
     }
+
+    if (grade) {
+      const equivalents = getEquivalentClasses(grade);
+      studentsQuery = studentsQuery.in('grade', equivalents);
+    }
+
+    if (section) {
+      studentsQuery = studentsQuery.in('section', [String(section).toUpperCase().trim(), String(section).toLowerCase().trim()]);
+    }
+
     const { data: students, error: studentsError } = await studentsQuery;
     if (studentsError) throw studentsError;
 
@@ -26,8 +38,8 @@ router.get('/students', protect, async (req, res) => {
     if (attError) throw attError;
 
     // Merge them
-    const result = students.map(st => {
-      const att = attendanceData.find(a => a.student_id === st.id);
+    const result = (students || []).map(st => {
+      const att = (attendanceData || []).find(a => a.student_id === st.id);
       return {
         ...st,
         attendance_status: att ? att.status : 'Not Marked',
@@ -80,21 +92,25 @@ router.get('/staff', protect, async (req, res) => {
     const { date } = req.query;
     
     // Fetch all staff
-    const { data: staffList, error: staffError } = await supabase.from('staff').select('id, name, department, role');
+    const { data: staffList, error: staffError } = await supabase.from('staff').select('id, name, role, job_profile');
     if (staffError) throw staffError;
 
     // Fetch attendance for the date
-    const { data: attendanceData, error: attError } = await supabase
+    let attQuery = supabase
       .from('staff_attendance')
-      .select('*')
-      .eq('date', date);
+      .select('*');
+    if (date) {
+      attQuery = attQuery.eq('date', date);
+    }
+    const { data: attendanceData, error: attError } = await attQuery;
     if (attError) throw attError;
 
     // Merge them
-    const result = staffList.map(st => {
-      const att = attendanceData.find(a => a.staff_id === st.id);
+    const result = (staffList || []).map(st => {
+      const att = (attendanceData || []).find(a => a.staff_id === st.id);
       return {
         ...st,
+        department: st.job_profile || st.role || 'General',
         attendance_status: att ? att.status : 'Not Marked',
         entry_time: att ? att.entry_time : null,
         exit_time: att ? att.exit_time : null,

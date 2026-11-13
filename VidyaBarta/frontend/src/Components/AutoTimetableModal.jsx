@@ -134,6 +134,7 @@ const AutoTimetableModal = ({ isOpen, onClose, apiUrl, token, classesData, onSuc
   const [periodDuration, setPeriodDuration] = useState(40);
   const [breakDuration, setBreakDuration] = useState(30);
   const [tiffinBreakAfterPeriod, setTiffinBreakAfterPeriod] = useState(4);
+  const [publishImmediately, setPublishImmediately] = useState(true);
   
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -261,16 +262,27 @@ const AutoTimetableModal = ({ isOpen, onClose, apiUrl, token, classesData, onSuc
         return;
       }
 
+      if (saveDirectly) {
+        const confirmMsg = scope === 'all'
+          ? 'Generate and save schedule directly for all school classes? This will update the school timetable in the database.'
+          : `Generate and save schedule directly for selected classes (${targetLevels.join(', ')})?`;
+        if (!window.confirm(confirmMsg)) {
+          setLoading(false);
+          return;
+        }
+      }
+
       const res = await axios.post(`${apiUrl}/timetables/auto-generate`, {
         targetClassLevels: targetLevels,
         weekdayPeriods,
         saturdayPeriods,
-        tiffinBreakAfterPeriod: 4,
+        tiffinBreakAfterPeriod,
         startTime,
         endTime,
         periodDuration,
         breakDuration,
-        save: saveDirectly
+        save: saveDirectly,
+        is_published: publishImmediately
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -282,7 +294,7 @@ const AutoTimetableModal = ({ isOpen, onClose, apiUrl, token, classesData, onSuc
       }
 
       if (saveDirectly) {
-        alert('Timetable generated and saved directly to the school database!');
+        alert(`Timetable generated and saved directly to the school database (${publishImmediately ? 'Published' : 'Draft'})!`);
         onSuccess?.();
         onClose();
       }
@@ -299,12 +311,13 @@ const AutoTimetableModal = ({ isOpen, onClose, apiUrl, token, classesData, onSuc
     try {
       setApplying(true);
       await axios.post(`${apiUrl}/timetables/auto-generate/apply`, {
-        entries: result.timetables
+        entries: result.timetables,
+        is_published: publishImmediately
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      alert(`Successfully saved timetable for ${result.summary.totalClasses} classes (${result.summary.totalPeriodsScheduled} periods)!`);
+      alert(`Successfully saved and ${publishImmediately ? 'published' : 'saved as draft'} timetable for ${result.summary.totalClasses} classes (${result.summary.totalPeriodsScheduled} periods)!`);
       onSuccess?.();
       onClose();
     } catch (err) {
@@ -743,32 +756,56 @@ const AutoTimetableModal = ({ isOpen, onClose, apiUrl, token, classesData, onSuc
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row justify-end items-center gap-3 pt-4 border-t border-gray-100">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-6 py-3 rounded-xl border border-gray-200 text-gray-600 font-bold hover:bg-gray-50 transition text-sm w-full sm:w-auto"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => handleGenerate(false)}
-                  className="px-8 py-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-bold hover:from-teal-700 hover:to-emerald-700 transition shadow-lg shadow-teal-500/20 text-sm flex items-center justify-center gap-2 w-full sm:w-auto disabled:opacity-50"
-                >
-                  {loading ? (
-                    <>
-                      <FaSpinner className="animate-spin" />
-                      <span>Computing 17-Rule Schedule...</span>
-                    </>
-                  ) : (
-                    <>
-                      <FaBolt className="text-amber-300" />
-                      <span>Generate & Preview Schedule</span>
-                    </>
-                  )}
-                </button>
+              <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-gray-100">
+                <label className="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-gray-700 bg-teal-50/50 hover:bg-teal-50 px-3.5 py-2 rounded-xl border border-teal-200/80 transition">
+                  <input
+                    type="checkbox"
+                    checked={publishImmediately}
+                    onChange={(e) => setPublishImmediately(e.target.checked)}
+                    className="w-4 h-4 text-teal-600 rounded border-gray-300 focus:ring-teal-500"
+                  />
+                  <span>Publish immediately upon save (Visible to students & teachers)</span>
+                </label>
+
+                <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-5 py-3 rounded-xl border border-gray-200 text-gray-600 font-bold hover:bg-gray-50 transition text-sm w-full sm:w-auto"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handleGenerate(true)}
+                    className="px-5 py-3 rounded-xl bg-teal-50 border border-teal-300 text-teal-800 font-bold hover:bg-teal-100 transition text-sm flex items-center justify-center gap-2 w-full sm:w-auto disabled:opacity-50 shadow-xs"
+                    title="Generate and directly commit to the database without previewing"
+                  >
+                    <FaSave className="text-teal-600" />
+                    <span>Generate & Save Directly</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handleGenerate(false)}
+                    className="px-6 py-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-bold hover:from-teal-700 hover:to-emerald-700 transition shadow-lg shadow-teal-500/20 text-sm flex items-center justify-center gap-2 w-full sm:w-auto disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <>
+                        <FaSpinner className="animate-spin" />
+                        <span>Computing 17-Rule Schedule...</span>
+                      </>
+                    ) : (
+                      <>
+                        <FaBolt className="text-amber-300" />
+                        <span>Generate & Preview Schedule</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
@@ -1250,7 +1287,17 @@ const AutoTimetableModal = ({ isOpen, onClose, apiUrl, token, classesData, onSuc
                   &larr; Back to Setup
                 </button>
 
-                <div className="flex gap-3 w-full sm:w-auto justify-end">
+                <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-gray-700 bg-teal-50 px-3 py-2 rounded-xl border border-teal-200">
+                    <input
+                      type="checkbox"
+                      checked={publishImmediately}
+                      onChange={(e) => setPublishImmediately(e.target.checked)}
+                      className="w-3.5 h-3.5 text-teal-600 rounded border-gray-300 focus:ring-teal-500"
+                    />
+                    <span>Publish Immediately</span>
+                  </label>
+
                   <button
                     type="button"
                     onClick={onClose}
@@ -1272,7 +1319,7 @@ const AutoTimetableModal = ({ isOpen, onClose, apiUrl, token, classesData, onSuc
                     ) : (
                       <>
                         <FaCheckCircle className="text-amber-300" />
-                        <span>Apply & Save to School Timetables</span>
+                        <span>{publishImmediately ? 'Apply & Publish Timetable' : 'Apply & Save as Draft'}</span>
                       </>
                     )}
                   </button>

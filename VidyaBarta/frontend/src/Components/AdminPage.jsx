@@ -94,7 +94,7 @@ const SubItem = ({ active, onClick, label }) => (
 
 const normClassStr = (val) => {
   if (!val) return '';
-  const clean = String(val).replace(/^Class\s*/i, '').trim().toUpperCase();
+  const clean = String(val).replace(/^(?:Class|Grade|Std|Standard)\s*/i, '').trim().toUpperCase();
   const romanMap = {
     '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V',
     '6': 'VI', '7': 'VII', '8': 'VIII', '9': 'IX', '10': 'X',
@@ -105,7 +105,7 @@ const normClassStr = (val) => {
 
 const formatClassGradeDisplay = (className) => {
   if (!className) return '';
-  const clean = String(className).replace(/^Class\s*/i, '').trim();
+  const clean = String(className).replace(/^(?:Class|Grade|Std|Standard)\s*/i, '').trim();
   const romanMap = {
     '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V',
     '6': 'VI', '7': 'VII', '8': 'VIII', '9': 'IX', '10': 'X',
@@ -375,6 +375,8 @@ function AdminPage() {
     setSelectedClassListGrade(cleanCls);
     setSelectedClassListSection(cleanSec);
     setClassListSearchQuery('');
+    setStudentClassFilter('');
+    setStudentSectionFilter('');
     setStudentDirectoryViewMode('classList');
   };
   const [newStaffForm, setNewStaffForm] = useState({ name: '', email: '', phone: '', role: 'Teacher' });
@@ -10202,7 +10204,7 @@ function AdminPage() {
                   {(() => {
                     const normClassStr = (val) => {
                       if (!val) return '';
-                      const clean = String(val).replace(/^Class\s*/i, '').trim().toUpperCase();
+                      const clean = String(val).replace(/^(?:Class|Grade|Std|Standard)\s*/i, '').trim().toUpperCase();
                       const romanMap = {
                         '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V',
                         '6': 'VI', '7': 'VII', '8': 'VIII', '9': 'IX', '10': 'X',

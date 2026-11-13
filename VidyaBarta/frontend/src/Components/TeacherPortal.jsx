@@ -100,7 +100,7 @@ function TeacherPortal() {
     try {
       const token = localStorage.getItem('staffToken') || localStorage.getItem('adminToken');
       // Fetch students for class
-      const sRes = await fetch(`${API_URL}/students?class_level=${selectedAssignment.class_name}&section=${selectedAssignment.section}`, { headers: { 'Authorization': `Bearer ${token}` } });
+      const sRes = await fetch(`${API_URL}/students?class_level=${encodeURIComponent(selectedAssignment.class_name)}&section=${encodeURIComponent(selectedAssignment.section)}`, { headers: { 'Authorization': `Bearer ${token}` } });
       let studs = [];
       if (sRes.ok) {
         const resData = await sRes.json();
@@ -156,7 +156,7 @@ function TeacherPortal() {
         
         // We only want to review marks for the assigned class. We need student info to filter by class.
         // Assuming backend handles class filtering or we do it here:
-        const sRes = await fetch(`${API_URL}/students?class_level=${selectedAssignment.class_name}&section=${selectedAssignment.section}`, { headers: { 'Authorization': `Bearer ${token}` } });
+        const sRes = await fetch(`${API_URL}/students?class_level=${encodeURIComponent(selectedAssignment.class_name)}&section=${encodeURIComponent(selectedAssignment.section)}`, { headers: { 'Authorization': `Bearer ${token}` } });
         const sResData = sRes.ok ? await sRes.json() : [];
         const studs = sResData.data || sResData;
         const classStudentIds = studs.map(s => s.id);

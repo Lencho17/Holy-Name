@@ -4,6 +4,7 @@ const { protect } = require('../middleware/auth');
 const { submissionLimiter } = require('../middleware/rateLimiters');
 const { transporter } = require('../utils/mailer');
 const { upload, uploadToCloudinary } = require('../middleware/upload');
+const { cleanUtr, calculate48HourSLA } = require('../utils/bankStatementReconciler');
 
 const router = express.Router();
 
@@ -479,8 +480,40 @@ router.get('/status', async (req, res) => {
       admissionFee = 0;
     }
 
+    // Also check if an admission transaction exists in transactions table
+    let latestTx = null;
+    try {
+      const refToSearch = applicationData.reference_number || q.trim();
+      const { data: txData } = await supabase
+        .from('transactions')
+        .select('*')
+        .or(`fee_record_id.eq.ADMISSION-${refToSearch},sbi_reference_id.eq.${applicationData.upi_transaction_id || 'NONE'}`)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      latestTx = txData;
+    } catch (e) {
+      console.warn('Could not query transactions for admission:', e.message);
+    }
+
+    const isVerified = latestTx 
+      ? ['Success', 'completed', 'Verified'].includes(latestTx.status) 
+      : (applicationData.payment_status === 'paid' || (student && student.admission_fee_paid));
+    const isPending = latestTx 
+      ? ['pending', 'Pending', 'pending_verification'].includes(latestTx.status) 
+      : (applicationData.payment_status === 'pending');
+
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.json({ ...applicationData, dynamic_admission_fee: admissionFee, dynamic_q1_fee: 0 });
+    res.json({ 
+      ...applicationData, 
+      dynamic_admission_fee: admissionFee, 
+      dynamic_q1_fee: 0,
+      transaction: latestTx,
+      is_paid: Boolean(isVerified),
+      is_pending: Boolean(isPending),
+      payment_status: isVerified ? 'Paid' : isPending ? 'Pending' : (latestTx?.status === 'rejected' ? 'Rejected' : 'Unpaid'),
+      sla: (isPending && latestTx?.created_at) ? calculate48HourSLA(latestTx.created_at) : null
+    });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -986,60 +1019,124 @@ router.delete('/bulk', protect, async (req, res) => {
 router.post('/checkout/:refNum', async (req, res) => {
   try {
     const { refNum } = req.params;
-    const { purchasedItems, paymentTotal, transactionId } = req.body;
+    const { 
+      purchasedItems, 
+      paymentTotal, 
+      transactionId, 
+      paymentMethod = 'UPI',
+      paymentDate 
+    } = req.body;
 
     if (!purchasedItems || typeof paymentTotal === 'undefined') {
       return res.status(400).json({ message: 'purchasedItems and paymentTotal are required.' });
     }
 
-    const checkoutData = JSON.stringify({ purchasedItems, paymentTotal, paidAt: new Date().toISOString() });
-    const txnId = transactionId || 'TXN-' + Date.now() + '-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    if (!transactionId || String(transactionId).trim().length < 6) {
+      return res.status(400).json({ 
+        message: 'A valid Transaction ID / UTR number (at least 6 characters) is required.' 
+      });
+    }
 
-    // Try to update admissions table (might not exist for legacy readmissions)
+    const cleanTxId = cleanUtr(transactionId);
+
+    // 1. UNIQUE CHECK: Prevent duplicate transaction ID across database
+    const { data: existingTxns } = await supabase
+      .from('transactions')
+      .select('id, sbi_reference_id, status')
+      .or(`sbi_reference_id.eq.${cleanTxId},sbi_reference_id.eq.${transactionId.trim()}`)
+      .limit(1);
+
+    if (existingTxns && existingTxns.length > 0) {
+      return res.status(400).json({
+        message: `This Transaction ID (${transactionId}) has already been recorded in the database. Each payment reference can only be submitted once.`
+      });
+    }
+
+    // 2. Fetch admission application and/or student
     const { data: adminData } = await supabase
       .from('admissions')
-      .update({
-        status_remark: checkoutData,
-        upi_transaction_id: txnId
-      })
+      .select('*')
       .eq('reference_number', refNum)
-      .select()
       .maybeSingle();
 
-    // Update the student record
-    const { data: student, error: studentError } = await supabase
+    const { data: student } = await supabase
       .from('students')
       .select('*')
       .eq('admission_id', refNum)
       .maybeSingle();
 
     if (!adminData && !student) {
-      return res.status(404).json({ message: 'Admission/Student not found' });
+      return res.status(404).json({ message: 'Admission or Student record not found with reference: ' + refNum });
     }
 
-    if (student) {
-      let updateData = { admission_fee_paid: true };
-      
-      // If it's a readmission, promote the student to the next class
-      if (student.readmission_deadline) {
-        updateData.grade = calculateNextGrade(student.grade);
-        updateData.readmission_deadline = null;
-      }
+    const schoolId = adminData?.school_id || student?.school_id || 1;
+    const studentId = student?.id || null;
+    const studentName = adminData?.student_name || student?.student_name || 'Applicant';
+    const gradeApplied = adminData?.grade_applied || student?.grade || 'Admission';
+    const contactNumber = adminData?.contact_number || student?.contact_number || '';
 
-      const { error: studentUpdateError } = await supabase
-        .from('students')
-        .update(updateData)
-        .eq('id', student.id);
+    // 3. Record pending transaction in transactions table for bank statement reconciliation
+    const { data: newTx, error: txError } = await supabase
+      .from('transactions')
+      .insert({
+        school_id: schoolId,
+        student_id: studentId,
+        fee_record_id: `ADMISSION-${refNum}`,
+        gross_amount: Number(paymentTotal),
+        platform_fee_amount: 0,
+        transaction_fee_amount: 0,
+        net_to_school: Number(paymentTotal),
+        status: 'pending',
+        payment_method: paymentMethod || 'UPI',
+        sbi_reference_id: cleanTxId,
+        order_id: cleanTxId,
+        sbi_response: {
+          fee_type: 'Admission & Kit Fee',
+          ref_num: refNum,
+          student_name: studentName,
+          grade: gradeApplied,
+          contact_number: contactNumber,
+          purchased_items: purchasedItems,
+          payment_date: paymentDate || new Date().toISOString()
+        }
+      })
+      .select()
+      .maybeSingle();
 
-      if (studentUpdateError) {
-        console.error('Warning: Could not update student:', studentUpdateError.message);
-      }
+    if (txError) {
+      console.warn('Warning: Could not insert into transactions table:', txError.message);
     }
 
-    res.json({ message: 'Checkout successful', admission: adminData || student, transactionId: txnId });
+    // 4. Update admissions record
+    const checkoutData = JSON.stringify({ 
+      purchasedItems, 
+      paymentTotal, 
+      transactionId: cleanTxId,
+      submittedAt: new Date().toISOString() 
+    });
+
+    if (adminData) {
+      await supabase
+        .from('admissions')
+        .update({
+          status_remark: checkoutData,
+          upi_transaction_id: cleanTxId,
+          payment_status: 'pending'
+        })
+        .eq('id', adminData.id);
+    }
+
+    res.json({ 
+      success: true,
+      message: 'Admission payment details submitted successfully. Verification will be completed within 48 hours via bank statement reconciliation.', 
+      admission: adminData || student, 
+      transactionId: cleanTxId,
+      transaction: newTx,
+      isPending: true
+    });
   } catch (error) {
     console.error('Checkout error:', error);
-    res.status(500).json({ message: 'Server error during checkout' });
+    res.status(500).json({ message: 'Server error during checkout', error: error.message });
   }
 });
 

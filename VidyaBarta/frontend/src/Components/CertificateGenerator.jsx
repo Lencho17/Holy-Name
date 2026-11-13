@@ -18,7 +18,7 @@ const CertificateGenerator = ({ apiUrl, token }) => {
     try {
       setLoading(true);
       const res = await axios.get(`${apiUrl}/students?search=${search}`, { headers: { Authorization: `Bearer ${token}` } });
-      setStudents(res.data);
+      setStudents(res.data?.data || res.data || []);
     } catch (err) {
       console.error(err);
     } finally {

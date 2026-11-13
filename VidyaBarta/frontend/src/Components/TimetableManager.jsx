@@ -7,6 +7,72 @@ import autoTable from 'jspdf-autotable';
 import { sortClasses } from '../utils/classOrder';
 import AutoTimetableModal from './AutoTimetableModal';
 
+const normalizeClassName = (clsStr) => {
+  if (!clsStr) return '';
+  let s = String(clsStr).trim().toUpperCase();
+  s = s.replace(/^(CLASS|GRADE|STD|STANDARD)\s*[-:]?\s*/i, '').trim();
+  const romanMap = {
+    'I': '1', 'II': '2', 'III': '3', 'IV': '4', 'V': '5',
+    'VI': '6', 'VII': '7', 'VIII': '8', 'IX': '9', 'X': '10',
+    'XI': '11', 'XII': '12'
+  };
+  const hsMatch = s.match(/^(XI|XII|11|12)[\s\-_(]*(SCIENCE|SCI|COMMERCE|COM|ARTS)[\s\-_)]*/i);
+  if (hsMatch) {
+    const num = romanMap[hsMatch[1]] || hsMatch[1];
+    const stream = hsMatch[2].startsWith('SCI') ? 'SCIENCE' : hsMatch[2].startsWith('COM') ? 'COM' : 'ARTS';
+    return `${num}-${stream}`;
+  }
+  if (romanMap[s]) return romanMap[s];
+  return s;
+};
+
+const parseClassLevel = (clsStr) => {
+  if (!clsStr) return 5;
+  let s = String(clsStr).trim().toUpperCase();
+  if (s.includes('NURSERY') || s.includes('PPE')) return 0;
+  if (s.includes('KG-I') || s.includes('LKG')) return 0.3;
+  if (s.includes('KG-II') || s.includes('UKG')) return 0.6;
+  s = s.replace(/^(CLASS|GRADE|STD|STANDARD)\s*[-:]?\s*/i, '').trim();
+
+  if (s.startsWith('XII') || s.startsWith('12') || s.includes('12-')) return 12;
+  if (s.startsWith('XI') || s.startsWith('11') || s.includes('11-')) return 11;
+  if (s === 'X' || s.startsWith('X-') || s === '10' || s.startsWith('10-')) return 10;
+  if (s === 'IX' || s.startsWith('IX-') || s === '9' || s.startsWith('9-')) return 9;
+  if (s === 'VIII' || s.startsWith('VIII-') || s === '8' || s.startsWith('8-')) return 8;
+  if (s === 'VII' || s.startsWith('VII-') || s === '7' || s.startsWith('7-')) return 7;
+  if (s === 'VI' || s.startsWith('VI-') || s === '6' || s.startsWith('6-')) return 6;
+  if (s === 'V' || s.startsWith('V-') || s === '5' || s.startsWith('5-')) return 5;
+  if (s === 'IV' || s.startsWith('IV-') || s === '4' || s.startsWith('4-')) return 4;
+  if (s === 'III' || s.startsWith('III-') || s === '3' || s.startsWith('3-')) return 3;
+  if (s === 'II' || s.startsWith('II-') || s === '2' || s.startsWith('2-')) return 2;
+  if (s === 'I' || s.startsWith('I-') || s === '1' || s.startsWith('1-')) return 1;
+
+  const numMatch = s.match(/\b([1-9]|1[0-2])\b/);
+  if (numMatch) return parseInt(numMatch[1], 10);
+  return 5;
+};
+
+const isMatchingClass = (c1, c2) => {
+  if (!c1 || !c2) return false;
+  if (String(c1).trim().toLowerCase() === String(c2).trim().toLowerCase()) return true;
+  const n1 = normalizeClassName(c1);
+  const n2 = normalizeClassName(c2);
+  if (n1 && n2 && n1 === n2) return true;
+  const p1 = parseClassLevel(c1);
+  const p2 = parseClassLevel(c2);
+  if (p1 > 0 && p1 === p2) {
+    if (p1 >= 11) {
+      const s1 = String(c1).toUpperCase();
+      const s2 = String(c2).toUpperCase();
+      const stream1 = s1.includes('SCI') ? 'SCI' : s1.includes('COM') ? 'COM' : s1.includes('ART') ? 'ART' : '';
+      const stream2 = s2.includes('SCI') ? 'SCI' : s2.includes('COM') ? 'COM' : s2.includes('ART') ? 'ART' : '';
+      if (stream1 && stream2) return stream1 === stream2;
+    }
+    return true;
+  }
+  return false;
+};
+
 const TimetableManager = ({ apiUrl, token }) => {
   const [classesData, setClassesData] = useState([]);
   const [teachers, setTeachers] = useState([]);
@@ -28,7 +94,9 @@ const TimetableManager = ({ apiUrl, token }) => {
     try {
       const saved = localStorage.getItem('school_timetable_break_config');
       if (saved) return JSON.parse(saved);
-    } catch (e) {}
+    } catch {
+      // ignore localStorage parse error
+    }
     return {
       count: 1, // 0: No breaks, 1: 1 Break, 2: 2 Breaks
       break1: {
@@ -62,7 +130,9 @@ const TimetableManager = ({ apiUrl, token }) => {
       }
       try {
         localStorage.setItem('school_timetable_break_config', JSON.stringify(updated));
-      } catch (e) {}
+      } catch {
+        // ignore localStorage write error
+      }
       return updated;
     });
   };
@@ -107,7 +177,21 @@ const TimetableManager = ({ apiUrl, token }) => {
   };
 
   const loadTimetableForSection = (cls, targetSection, timetablesList = allTimetables) => {
-    const entries = timetablesList.filter(t => t.class_level === cls.class_level && t.section === targetSection);
+    let effectiveSection = targetSection;
+    if (effectiveSection === 'ALL') {
+      const rawSecs = cls.sections ? cls.sections.split(',').map(s => s.trim()).filter(Boolean) : ['A'];
+      effectiveSection = rawSecs[0] || 'A';
+    }
+
+    let entries = (timetablesList || []).filter(t => 
+      isMatchingClass(t.class_level, cls.class_level) && 
+      String(t.section || '').trim().toUpperCase() === String(effectiveSection).trim().toUpperCase()
+    );
+
+    // If no entries for this specific section, try matching any section for this class
+    if (entries.length === 0) {
+      entries = (timetablesList || []).filter(t => isMatchingClass(t.class_level, cls.class_level));
+    }
     
     let maxPeriod = 7;
     const loadedPeriods = new Map();
@@ -154,21 +238,38 @@ const TimetableManager = ({ apiUrl, token }) => {
 
   const handleEditClick = (cls) => {
     setEditingClass(cls);
-    const sections = cls.sections ? cls.sections.split(',') : ['A'];
-    setEditingSection(sections[0]);
-    loadTimetableForSection(cls, sections[0], allTimetables);
+    const sections = cls.sections ? cls.sections.split(',').map(s => s.trim()).filter(Boolean) : ['A'];
+    const initialSec = sections[0] || 'A';
+    setEditingSection(initialSec);
+    loadTimetableForSection(cls, initialSec, allTimetables);
   };
 
   const handleSectionChange = (e) => {
     const val = e.target.value;
+    
+    // If we were on a specific section, preserve current grid in allTimetables
+    let updatedAll = allTimetables;
+    if (editingClass && editingSection !== 'ALL') {
+      const currentGridEntries = buildEntriesForSave(false, editingSection).map(entry => ({
+        ...entry,
+        class_level: editingClass.class_level,
+        section: editingSection
+      }));
+      updatedAll = [
+        ...allTimetables.filter(t => 
+          !(isMatchingClass(t.class_level, editingClass.class_level) && String(t.section || '').trim().toUpperCase() === String(editingSection).trim().toUpperCase())
+        ),
+        ...currentGridEntries
+      ];
+      setAllTimetables(updatedAll);
+    }
+
     setEditingSection(val);
     
-    if (val === 'ALL') {
-      const sections = editingClass.sections ? editingClass.sections.split(',') : ['A'];
-      loadTimetableForSection(editingClass, sections[0], allTimetables);
-    } else {
-      loadTimetableForSection(editingClass, val, allTimetables);
-    }
+    const secToLoad = val === 'ALL'
+      ? (editingClass?.sections ? editingClass.sections.split(',').map(s => s.trim()).filter(Boolean)[0] || 'A' : 'A')
+      : val;
+    loadTimetableForSection(editingClass, secToLoad, updatedAll);
   };
 
   const addColumn = () => {
@@ -197,34 +298,34 @@ const TimetableManager = ({ apiUrl, token }) => {
   // Helper to count teacher's classes on a specific day across all other classes and current grid
   const getTeacherDayClassCount = (staffId, day, excludePeriodNum = null) => {
     if (!staffId) return 0;
-    let count = 0;
+    const scheduledSlots = new Set();
     const currentSections = editingSection === 'ALL' 
-      ? (editingClass?.sections ? editingClass.sections.split(',') : ['A'])
+      ? (editingClass?.sections ? editingClass.sections.split(',').map(s => s.trim()).filter(Boolean) : ['A'])
       : [editingSection];
 
-    // 1. Count in all other classes
+    // 1. Count in other classes or other non-editing sections
     allTimetables.forEach(t => {
       if (t.day_of_week === day && t.staff_id === staffId && t.subject && !t.subject.toLowerCase().includes('recess') && !t.subject.toLowerCase().includes('break')) {
-        const isCurrentClass = t.class_level === editingClass?.class_level && currentSections.includes(t.section);
+        const isCurrentClass = isMatchingClass(t.class_level, editingClass?.class_level) && currentSections.includes(t.section);
         if (!isCurrentClass) {
-          count++;
+          scheduledSlots.add(`${t.class_level}_${t.section}_${t.day_of_week}_${t.period_number}`);
         }
       }
     });
 
-    // 2. Count in current editing grid for this day (checking both primary and co-teacher slots)
+    // 2. Count in current editing grid for this day
     const row = timetableData.find(r => r.day === day);
     if (row) {
       periodColumns.forEach(col => {
         if (excludePeriodNum !== null && col.period_number === excludePeriodNum) return;
         const cell = row[`p${col.period_number}`];
         if (cell && (cell.staff_id === staffId || cell.secondary_staff_id === staffId) && cell.subject && !cell.subject.toLowerCase().includes('recess') && !cell.subject.toLowerCase().includes('break')) {
-          count++;
+          scheduledSlots.add(`current_${editingClass?.class_level}_${editingSection}_${day}_${col.period_number}`);
         }
       });
     }
 
-    return count;
+    return scheduledSlots.size;
   };
 
   // Handle subject change with automatic teacher pre-selection from mapped assignments
@@ -246,7 +347,7 @@ const TimetableManager = ({ apiUrl, token }) => {
       const clsName = editingClass.class_level;
       const targetSec = editingSection === 'ALL' ? 'A' : editingSection;
       const assignment = classAssignments.find(a => 
-        (a.class_name === clsName || a.class_name === `Class ${clsName}`) && 
+        isMatchingClass(a.class_name, clsName) && 
         (!a.section || a.section.toLowerCase() === targetSec.toLowerCase())
       );
 
@@ -355,7 +456,7 @@ const TimetableManager = ({ apiUrl, token }) => {
               t.day_of_week === row.day && 
               t.period_number === col.period_number && 
               t.staff_id === teacherId &&
-              !(t.class_level === editingClass.class_level && t.section === sec)
+              !(isMatchingClass(t.class_level, editingClass.class_level) && t.section === sec)
             );
             if (clash && !clashes.find(c => c.staff_id === teacherId && c.period === col.period_number && c.day === row.day)) {
               const teacherObj = teachers.find(t => t.id === teacherId);
@@ -396,7 +497,28 @@ const TimetableManager = ({ apiUrl, token }) => {
     return clashes;
   };
 
-  const buildEntriesForSave = (isPublished, targetSection) => {
+  const buildEntriesForSave = (isPublished, targetSection = null) => {
+    const effectiveSec = targetSection || editingSection;
+
+    // If saving a specific section that is NOT currently displayed in timetableData,
+    // pull its actual entries from allTimetables so sections retain their distinct schedules!
+    if (editingClass && targetSection && editingSection !== 'ALL' && targetSection !== editingSection) {
+      const sectionEntries = allTimetables.filter(t => 
+        isMatchingClass(t.class_level, editingClass.class_level) && 
+        String(t.section || '').trim().toUpperCase() === String(targetSection).trim().toUpperCase()
+      );
+      return sectionEntries.map(e => ({
+        section: targetSection,
+        day_of_week: e.day_of_week,
+        period_number: e.period_number,
+        subject: e.subject || null,
+        staff_id: e.staff_id || null,
+        start_time: e.start_time || null,
+        end_time: e.end_time || null,
+        is_published: isPublished
+      }));
+    }
+
     const entriesToSave = [];
     timetableData.forEach(row => {
       periodColumns.forEach(col => {
@@ -405,6 +527,7 @@ const TimetableManager = ({ apiUrl, token }) => {
           // Primary teacher entry
           if (cell.staff_id || (!cell.staff_id && !cell.secondary_staff_id)) {
             entriesToSave.push({
+              section: effectiveSec,
               day_of_week: row.day,
               period_number: col.period_number,
               subject: cell.subject || null,
@@ -418,6 +541,7 @@ const TimetableManager = ({ apiUrl, token }) => {
           // Secondary teacher / co-teacher entry (if assigned and different from primary)
           if (cell.secondary_staff_id && cell.secondary_staff_id !== cell.staff_id) {
             entriesToSave.push({
+              section: effectiveSec,
               day_of_week: row.day,
               period_number: col.period_number,
               subject: cell.subject || null,
@@ -448,7 +572,7 @@ const TimetableManager = ({ apiUrl, token }) => {
       setSaving(true);
       
       const sectionsToSave = editingSection === 'ALL' 
-        ? (editingClass.sections ? editingClass.sections.split(',') : ['A'])
+        ? (editingClass.sections ? editingClass.sections.split(',').map(s => s.trim()).filter(Boolean) : ['A'])
         : [editingSection];
 
       const promises = sectionsToSave.map(sec => {
@@ -467,7 +591,7 @@ const TimetableManager = ({ apiUrl, token }) => {
       fetchInitialData(); // Refresh allTimetables
     } catch (err) {
       console.error(err);
-      alert('Failed to save timetable');
+      alert(err.response?.data?.message || 'Failed to save timetable');
     } finally {
       setSaving(false);
     }
@@ -475,22 +599,47 @@ const TimetableManager = ({ apiUrl, token }) => {
 
   const handleAutoFillCurrentClass = async () => {
     if (!editingClass) return;
-    if (!window.confirm(`Auto-fill schedule for Class ${editingClass.class_level} adhering to all 17 rules? This will populate the grid.`)) return;
+    const saveDirectly = window.confirm(
+      `Auto-fill schedule for Class ${editingClass.class_level} adhering to all 17 rules?\n\n` +
+      `• Click OK to generate and save directly to the database.\n` +
+      `• Click Cancel to load into the grid for preview first.`
+    );
 
     try {
       setModalLoading(true);
       const res = await axios.post(`${apiUrl}/timetables/auto-generate`, {
         targetClassLevels: [editingClass.class_level],
         weekdayPeriods: 7,
-        saturdayPeriods: 5
+        saturdayPeriods: 5,
+        save: saveDirectly,
+        is_published: true
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      if (res.data?.timetables && res.data.timetables.length > 0) {
-        const targetSec = editingSection === 'ALL' ? 'A' : editingSection;
-        loadTimetableForSection(editingClass, targetSec, res.data.timetables);
+      const generated = res.data?.timetables || [];
+      if (generated.length > 0) {
+        if (saveDirectly) {
+          alert(`17-Rule Schedule generated and published directly to the database for Class ${editingClass.class_level} (${generated.length} periods)!`);
+          fetchInitialData();
+          setEditingClass(null);
+          return;
+        }
+
+        // Preview mode: Update allTimetables state so switching sections or saving preserves the new data!
+        setAllTimetables(prev => {
+          const filtered = prev.filter(t => !isMatchingClass(t.class_level, editingClass.class_level));
+          return [...filtered, ...generated];
+        });
+
+        const targetSec = editingSection === 'ALL' 
+          ? (editingClass.sections ? editingClass.sections.split(',')[0].trim() : 'A')
+          : editingSection;
+
+        loadTimetableForSection(editingClass, targetSec, generated);
         alert(`17-Rule Schedule generated for Class ${editingClass.class_level} and loaded into the grid! Review and click Save.`);
+      } else {
+        alert('The schedule generator did not return any periods. Please verify teachers are registered in Staff.');
       }
     } catch (err) {
       console.error(err);
@@ -501,12 +650,12 @@ const TimetableManager = ({ apiUrl, token }) => {
   };
 
   const generatePDF = (cls) => {
-    const sections = cls.sections ? cls.sections.split(',') : ['A'];
+    const sections = cls.sections ? cls.sections.split(',').map(s => s.trim()).filter(Boolean) : ['A'];
     // For PDF generation, we generate for the first section if multiple, or prompt the user.
     // For simplicity, generate for sections[0]
-    const targetSection = sections[0];
+    const targetSection = sections[0] || 'A';
     
-    const clsTimetable = allTimetables.filter(t => t.class_level === cls.class_level && t.section === targetSection);
+    const clsTimetable = allTimetables.filter(t => isMatchingClass(t.class_level, cls.class_level) && t.section === targetSection);
     if (clsTimetable.length === 0) return alert(`No timetable data found for Class ${cls.class_level} - ${targetSection} to generate PDF.`);
 
     const doc = new jsPDF('landscape');
@@ -604,19 +753,25 @@ const TimetableManager = ({ apiUrl, token }) => {
     (cls.core_subjects || []).forEach(addSub);
     (cls.elective_groups || []).forEach(g => { (g.subjects || []).forEach(addSub); });
 
+    const baselineSubjects = isHS
+      ? ['ENGLISH', 'PHYSICS', 'CHEMISTRY', 'MATHEMATICS', 'BIOLOGY (BOTANY)', 'BIOLOGY (ZOOLOGY)', 'COMPUTER SCIENCE', 'ACCOUNTANCY', 'BUSINESS STUDIES', 'ECONOMICS', 'POLITICAL SCIENCE', 'HISTORY', 'Games', 'Drill']
+      : ['English', 'Mathematics', 'Science', 'EVS', 'Social Studies', 'Social Science', 'Hindi', 'Assamese', 'Computer', 'Art & Craft', 'Drawing & Music', 'Games', 'Drill', 'Moral Science', 'General Knowledge'];
+
     if (subjects.length === 0) {
-      if (isHS) {
-        return ['ENGLISH', 'PHYSICS', 'CHEMISTRY', 'MATHEMATICS', 'BIOLOGY (BOTANY)', 'BIOLOGY (ZOOLOGY)', 'COMPUTER SCIENCE', 'ACCOUNTANCY', 'BUSINESS STUDIES', 'ECONOMICS', 'POLITICAL SCIENCE', 'HISTORY', 'Games', 'Drill'];
-      }
-      return ['English', 'Mathematics', 'Science', 'Social Studies', 'Hindi', 'Assamese', 'Computer', 'Games', 'Drill', 'Moral Science', 'General Knowledge'];
+      return baselineSubjects;
     }
+
+    const extraActivities = isHS ? ['Games', 'Drill'] : ['Games', 'Drill', 'Moral Science', 'General Knowledge', 'Art & Craft', 'Drawing & Music'];
+    extraActivities.forEach(act => {
+      if (!subjects.includes(act)) subjects.push(act);
+    });
 
     return [...new Set(subjects.filter(Boolean))];
   };
 
   const getClassStatus = (cls) => {
-    const sections = cls.sections ? cls.sections.split(',') : ['A'];
-    const clsTimetables = allTimetables.filter(t => t.class_level === cls.class_level && sections.includes(t.section));
+    const sections = cls.sections ? cls.sections.split(',').map(s => s.trim()).filter(Boolean) : ['A'];
+    const clsTimetables = allTimetables.filter(t => isMatchingClass(t.class_level, cls.class_level) && sections.includes(t.section));
     
     if (clsTimetables.length === 0) return { label: 'Not Created', color: 'bg-gray-100 text-gray-500' };
     const isPublished = clsTimetables.some(t => t.is_published);
@@ -1078,7 +1233,7 @@ const TimetableManager = ({ apiUrl, token }) => {
                                       t.day_of_week === row.day && 
                                       t.period_number === col.period_number && 
                                       t.staff_id === cell.staff_id &&
-                                      !(t.class_level === editingClass.class_level && t.section === sec)
+                                      !(isMatchingClass(t.class_level, editingClass.class_level) && t.section === sec)
                                     );
                                     if (clash) clashWarning1 = clash;
                                   }
@@ -1102,7 +1257,7 @@ const TimetableManager = ({ apiUrl, token }) => {
                                       t.day_of_week === row.day && 
                                       t.period_number === col.period_number && 
                                       t.staff_id === cell.secondary_staff_id &&
-                                      !(t.class_level === editingClass.class_level && t.section === sec)
+                                      !(isMatchingClass(t.class_level, editingClass.class_level) && t.section === sec)
                                     );
                                     if (clash) clashWarning2 = clash;
                                   }
@@ -1125,6 +1280,9 @@ const TimetableManager = ({ apiUrl, token }) => {
                                       >
                                         <option value="">-- Select Subject --</option>
                                         <option value="Recess">Recess / Break</option>
+                                        {cell.subject && cell.subject !== 'Recess' && !getAvailableSubjects(editingClass).includes(cell.subject) && (
+                                          <option value={cell.subject}>{cell.subject}</option>
+                                        )}
                                         {getAvailableSubjects(editingClass).map((sub, i) => (
                                           <option key={i} value={sub}>{sub}</option>
                                         ))}

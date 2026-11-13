@@ -103,10 +103,17 @@ const ExamReportSpreadsheet = ({ apiUrl, token, onBack }) => {
         const marksData = mRes.data || [];
 
         // C. Fetch Students for the class
-        const targetClass = currentExam?.class_level || selectedClass || '';
-        const parts = targetClass.split(' ');
-        let stuUrl = `${apiUrl}/students?class_level=${encodeURIComponent(parts[0])}`;
-        if (parts[1]) stuUrl += `&section=${encodeURIComponent(parts[1])}`;
+        const rawTargetClass = (currentExam?.class_level || selectedClass || '').trim();
+        let reqClass = rawTargetClass;
+        let reqSec = '';
+        const secMatch = rawTargetClass.match(/^(.*?)(?:[\s\-]+([A-Za-z]))$/);
+        if (secMatch && !['KG-I', 'KG-1', 'KG-II', 'KG-2'].includes(rawTargetClass.toUpperCase())) {
+          reqClass = secMatch[1].trim();
+          reqSec = secMatch[2].trim().toUpperCase();
+        }
+
+        let stuUrl = `${apiUrl}/students?class_level=${encodeURIComponent(reqClass)}`;
+        if (reqSec) stuUrl += `&section=${encodeURIComponent(reqSec)}`;
 
         const sRes = await axios.get(stuUrl, {
           headers: { Authorization: `Bearer ${token}` }

@@ -46,11 +46,19 @@ const ResultsPortal = ({ apiUrl, token }) => {
       const tRes = await axios.get(`${apiUrl}/exams/${exam.id}/timetable?_t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` } });
       const timetable = tRes.data;
       
-      const parts = (exam.class_level || '').split(' ');
-      let url = `${apiUrl}/students?class_level=${parts[0]}`;
-      if (parts[1]) url += `&section=${parts[1]}`;
+      const rawTargetClass = (exam.class_level || '').trim();
+      let reqClass = rawTargetClass;
+      let reqSec = '';
+      const secMatch = rawTargetClass.match(/^(.*?)(?:[\s\-]+([A-Za-z]))$/);
+      if (secMatch && !['KG-I', 'KG-1', 'KG-II', 'KG-2'].includes(rawTargetClass.toUpperCase())) {
+        reqClass = secMatch[1].trim();
+        reqSec = secMatch[2].trim().toUpperCase();
+      }
+
+      let url = `${apiUrl}/students?class_level=${encodeURIComponent(reqClass)}`;
+      if (reqSec) url += `&section=${encodeURIComponent(reqSec)}`;
       const sRes = await axios.get(url, { headers: { Authorization: `Bearer ${token}` } });
-      const students = sRes.data.data || sRes.data;
+      const students = sRes.data.data || sRes.data || [];
       
       const studentMap = {};
       students.forEach(s => {

@@ -5,6 +5,7 @@ const { submissionLimiter } = require('../middleware/rateLimiters');
 const { transporter } = require('../utils/mailer');
 const { upload, uploadToCloudinary } = require('../middleware/upload');
 const { cleanUtr, calculate48HourSLA } = require('../utils/bankStatementReconciler');
+const { createCentralStudent } = require('../services/centralStudentService');
 
 const router = express.Router();
 
@@ -854,24 +855,27 @@ router.patch('/:id/status', protect, async (req, res) => {
         }
         // ---------------- End Section Assignment ----------------
 
-        const { error: insertError } = await supabase.from('students').insert({
-          student_name: admission.student_name,
-          date_of_birth: admission.date_of_birth,
-          gender: admission.gender,
-          grade: admission.grade_applied,
-          guardian_name: admission.guardian_name,
-          contact_number: admission.contact_number,
-          email: admission.email,
-          address: admission.address,
-          admission_id: admission.reference_number, // Use the human-readable reference number
-          pen_number: admission.pen_number,
-          aadhar_number: admission.aadhar_number,
-          school_id: admission.school_id || null, // Ensure school_id is passed
-          password: hashedPassword,
-          section: assignedSection
-        });
-
-        if (insertError) {
+        try {
+          await createCentralStudent(supabase, {
+            student_name: admission.student_name,
+            date_of_birth: admission.date_of_birth,
+            gender: admission.gender,
+            grade: admission.grade_applied,
+            guardian_name: admission.guardian_name,
+            contact_number: admission.contact_number,
+            email: admission.email,
+            address: admission.address,
+            admission_id: admission.reference_number,
+            pen_number: admission.pen_number,
+            aadhar_number: admission.aadhar_number,
+            school_id: admission.school_id || null,
+            password: hashedPassword,
+            section: assignedSection,
+            enrollment_status: 'active',
+          }, {
+            schoolId: admission.school_id || null,
+          });
+        } catch (insertError) {
           console.error('Failed to create student record:', insertError);
           return res.status(500).json({ message: 'Failed to create student account during approval.' });
         }

@@ -1,6 +1,7 @@
 const supabase = require('../config/supabase');
 const { getEquivalentClasses, parseStudentClass } = require('./classMapping');
 const { getUnpaidStudentFines } = require('./studentFinesStore');
+const { getCentralStudentById } = require('../services/centralStudentService');
 
 /**
  * Calculates the fee for a student for a specific semester or quarter.
@@ -11,14 +12,11 @@ const { getUnpaidStudentFines } = require('./studentFinesStore');
  */
 async function calculateStudentFee(studentId, quarter = 1, isNewAdmission = false, isReadmission = false) {
   try {
-    // 1. Fetch student details
-    const { data: student, error: studentError } = await supabase
-      .from('students')
-      .select('*')
-      .eq('id', studentId)
-      .single();
+    // 1. Fetch centralized student details across Common, Academic, and Fee profiles
+    const unifiedStudent = await getCentralStudentById(supabase, studentId);
+    const student = unifiedStudent?.merged || null;
 
-    if (studentError || !student) {
+    if (!student) {
       throw new Error('Student not found');
     }
 

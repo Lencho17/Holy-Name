@@ -12,6 +12,10 @@ const {
   deleteStudentFine,
   getUnpaidStudentFines,
 } = require('../utils/studentFinesStore');
+const {
+  updateCentralStudentFeeState,
+  syncCentralStudentFeeSummary,
+} = require('../services/centralStudentService');
 const { 
   parseBankStatementCsv, 
   matchTransactionsWithStatement, 
@@ -723,8 +727,13 @@ router.post('/reconcile-statement', protect, upload.single('statement'), async (
 
             const { data: stu } = await supabase.from('students').select('*').eq('admission_id', refNum).maybeSingle();
             if (stu) {
-              await supabase.from('students').update({ admission_fee_paid: true }).eq('id', stu.id);
+              await updateCentralStudentFeeState(supabase, stu.id, { admission_fee_paid: true }, { schoolId: stu.school_id });
             }
+          }
+          const matchedTxn = (pendingTxns || []).find((t) => t.id === match.transactionId);
+          const matchedStudentId = match.studentId || matchedTxn?.student_id;
+          if (matchedStudentId) {
+            await syncCentralStudentFeeSummary(supabase, matchedStudentId).catch(() => {});
           }
         }
       } catch (err) {
@@ -807,7 +816,7 @@ router.put('/transactions/:id/verify', protect, async (req, res) => {
 
       const { data: stu } = await supabase.from('students').select('*').eq('admission_id', refNum).maybeSingle();
       if (stu) {
-        await supabase.from('students').update({ admission_fee_paid: true }).eq('id', stu.id);
+        await updateCentralStudentFeeState(supabase, stu.id, { admission_fee_paid: true }, { schoolId: stu.school_id });
       }
     } else if (tx.fee_record_id && tx.fee_record_id.startsWith('QUARTER-') && tx.student_id) {
       const paidQuarter = parseInt(tx.fee_record_id.replace('QUARTER-', ''), 10) || null;
@@ -820,6 +829,10 @@ router.put('/transactions/:id/verify', protect, async (req, res) => {
           adminRemarks: `Settled with ${tx.fee_record_id} (Ref: ${tx.sbi_reference_id || tx.id})`,
         }).catch(() => {});
       }
+    }
+
+    if (tx.student_id) {
+      await syncCentralStudentFeeSummary(supabase, tx.student_id).catch(() => {});
     }
 
     res.json({ success: true, message: 'Transaction verified successfully', transaction: updated });
@@ -1069,6 +1082,8 @@ router.post('/fines', protect, async (req, res) => {
       createdBy: req.user.email || req.user.name || req.user.id,
     });
 
+    await Promise.all(authorizedIds.map((id) => syncCentralStudentFeeSummary(supabase, id).catch(() => {})));
+
     res.status(201).json({
       message: `Issued fine to ${created.length} student${created.length === 1 ? '' : 's'}`,
       fines: created,
@@ -1092,6 +1107,9 @@ router.patch('/fines/:id', protect, async (req, res) => {
       status: req.body.status,
       adminRemarks: req.body.admin_remarks,
     });
+    if (updated?.student_id) {
+      await syncCentralStudentFeeSummary(supabase, updated.student_id).catch(() => {});
+    }
     res.json({ message: `Fine marked as ${updated.status}`, fine: updated });
   } catch (error) {
     res.status(error.status || 500).json({ message: error.message || 'Failed to update fine' });

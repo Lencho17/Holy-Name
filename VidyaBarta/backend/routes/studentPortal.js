@@ -4,6 +4,7 @@ const supabase = require('../config/supabase');
 const { protectStudent } = require('../middleware/auth');
 const { getEquivalentClasses, parseStudentClass } = require('../utils/classMapping');
 const { readBreakConfig } = require('../utils/timetableBreakConfig');
+const { updateCentralStudent } = require('../services/centralStudentService');
 
 
 function getRoman(numStr) {
@@ -289,26 +290,20 @@ router.put('/verify-readmission', protectStudent, async (req, res) => {
   try {
     const { contact_number, email, address, guardian_name, blood_group } = req.body;
 
-    const { data, error } = await supabase
-      .from('students')
-      .update({
-        contact_number,
-        email,
-        address,
-        guardian_name,
-        blood_group,
-        readmission_verified: true,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', req.student.id)
-      .select()
-      .single();
+    const unified = await updateCentralStudent(supabase, req.student.id, {
+      contact_number,
+      email,
+      address,
+      guardian_name,
+      blood_group,
+      readmission_verified: true,
+    });
 
-    if (error) {
-      return res.status(400).json({ message: 'Failed to verify readmission', error: error.message });
+    if (!unified) {
+      return res.status(400).json({ message: 'Failed to verify readmission' });
     }
 
-    res.json({ message: 'Readmission verified successfully', student: data });
+    res.json({ message: 'Readmission verified successfully', student: unified.merged });
   } catch (error) {
     console.error('Error verifying readmission:', error);
     res.status(500).json({ message: 'Server error' });

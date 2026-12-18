@@ -6,6 +6,7 @@ const os = require('os');
 const bcrypt = require('bcryptjs');
 const supabase = require('../config/supabase');
 const { protect } = require('../middleware/auth');
+const { bulkCreateCentralStudents } = require('../services/centralStudentService');
 
 const router = express.Router();
 const upload = multer({ dest: os.tmpdir() });
@@ -413,17 +414,8 @@ router.post('/students', protect, upload.single('file'), async (req, res) => {
       });
     }
 
-    // Insert in batches of 100 to avoid payload limits
-    const chunkSize = 100;
-    let insertedCount = 0;
-    for (let i = 0; i < insertData.length; i += chunkSize) {
-      const chunk = insertData.slice(i, i + chunkSize);
-      const { error: insertError } = await supabase.from('students').insert(chunk);
-      if (insertError) {
-        throw insertError;
-      }
-      insertedCount += chunk.length;
-    }
+    // Insert in batches via centralized 3-part student service
+    const { insertedCount } = await bulkCreateCentralStudents(supabase, insertData, { schoolId });
 
     if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
 

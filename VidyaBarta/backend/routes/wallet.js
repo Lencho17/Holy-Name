@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 const { transporter } = require('../utils/mailer');
 
 // ─────────────────────────────────────────────────
@@ -357,50 +357,79 @@ router.get('/summary', protect, async (req, res) => {
   }
 });
 
-// Webhook / utility for simulating adding funds to a wallet when a transaction completes
-router.post('/add-funds', async (req, res) => {
-    // In production, this would be called by the SBI ePay webhook internally
+// SuperAdmin / Developer utility for manual wallet top-up
+router.post('/add-funds', protect, authorize('superadmin'), async (req, res) => {
+  try {
     const { school_id, amount } = req.body;
-    
-    // Fetch or create wallet
-    let { data: wallet } = await supabase
+    const numericAmount = Number(amount);
+
+    if (!school_id || (typeof school_id !== 'string' && typeof school_id !== 'number')) {
+      return res.status(400).json({ message: 'Valid school_id is required' });
+    }
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return res.status(400).json({ message: 'Amount must be a positive number' });
+    }
+
+    // Fetch existing wallet if present
+    const { data: wallet, error: walletError } = await supabase
       .from('school_wallets')
       .select('*')
       .eq('school_id', school_id)
       .single();
 
+    if (walletError && walletError.code !== 'PGRST116') {
+      throw walletError;
+    }
+
+    let finalBalance = numericAmount;
+
     if (!wallet) {
-      const { data: newWallet } = await supabase
+      const { error: createError } = await supabase
         .from('school_wallets')
-        .insert([{ school_id, balance: amount }])
+        .insert([{ school_id, balance: numericAmount }])
         .select()
         .single();
 
-      await supabase.from('wallet_ledger').insert({
+      if (createError) throw createError;
+
+      const { error: ledgerError } = await supabase.from('wallet_ledger').insert({
         school_id,
         type: 'credit',
-        amount: Number(amount),
-        balance_after: Number(amount),
+        amount: numericAmount,
+        balance_after: numericAmount,
         reference_type: 'manual_adjustment',
         description: 'Manual funds added (wallet created)'
       });
+
+      if (ledgerError) throw ledgerError;
     } else {
-        const newBalance = Number(wallet.balance) + Number(amount);
-        await supabase
+      finalBalance = Number(wallet.balance || 0) + numericAmount;
+
+      const { error: updateError } = await supabase
         .from('school_wallets')
-        .update({ balance: newBalance, last_updated: new Date() })
+        .update({ balance: finalBalance, last_updated: new Date() })
         .eq('id', wallet.id);
 
-        await supabase.from('wallet_ledger').insert({
-          school_id,
-          type: 'credit',
-          amount: Number(amount),
-          balance_after: newBalance,
-          reference_type: 'manual_adjustment',
-          description: `Manual funds added — ₹${amount}`
-        });
+      if (updateError) throw updateError;
+
+      const { error: ledgerError } = await supabase.from('wallet_ledger').insert({
+        school_id,
+        type: 'credit',
+        amount: numericAmount,
+        balance_after: finalBalance,
+        reference_type: 'manual_adjustment',
+        description: `Manual funds added — ₹${numericAmount}`
+      });
+
+      if (ledgerError) throw ledgerError;
     }
-    res.send('OK');
+
+    res.status(200).json({ message: 'Funds added successfully', balance: finalBalance });
+  } catch (error) {
+    console.error('Error adding wallet funds:', error.message);
+    res.status(500).json({ message: 'Failed to add wallet funds' });
+  }
 });
 
 module.exports = router;

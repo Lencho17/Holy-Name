@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { FaCalendarAlt, FaSpinner, FaSave, FaPlus, FaClock, FaTrash, FaExclamationTriangle, FaFilePdf, FaUpload, FaBolt, FaCoffee, FaUtensils } from 'react-icons/fa';
 import { FiEdit2, FiX } from 'react-icons/fi';
@@ -89,7 +89,8 @@ const TimetableManager = ({ apiUrl, token }) => {
   const [modalLoading, setModalLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Recess / Tiffin Breaks Configuration (Supports 0, 1, or 2 breaks)
+  // Recess / Tiffin Breaks Configuration (Supports 0, 1, or 2 breaks; synced via backend)
+  const breakSaveTimerRef = useRef(null);
   const [breakConfig, setBreakConfig] = useState(() => {
     try {
       const saved = localStorage.getItem('school_timetable_break_config');
@@ -114,6 +115,24 @@ const TimetableManager = ({ apiUrl, token }) => {
     };
   });
 
+  useEffect(() => {
+    return () => {
+      if (breakSaveTimerRef.current) clearTimeout(breakSaveTimerRef.current);
+    };
+  }, []);
+
+  const persistBreakConfig = (configToSave) => {
+    if (!token) return;
+    if (breakSaveTimerRef.current) clearTimeout(breakSaveTimerRef.current);
+    breakSaveTimerRef.current = setTimeout(() => {
+      axios.put(
+        `${apiUrl}/timetables/break-config`,
+        { breakConfig: configToSave },
+        { headers: { Authorization: `Bearer ${token}` } }
+      ).catch((err) => console.error('Failed to sync break config:', err));
+    }, 400);
+  };
+
   const updateBreakConfig = (breakKey, field, value) => {
     setBreakConfig(prev => {
       let updated;
@@ -133,6 +152,7 @@ const TimetableManager = ({ apiUrl, token }) => {
       } catch {
         // ignore localStorage write error
       }
+      persistBreakConfig(updated);
       return updated;
     });
   };
@@ -158,17 +178,26 @@ const TimetableManager = ({ apiUrl, token }) => {
   const fetchInitialData = async () => {
     try {
       setLoading(true);
-      const [classRes, staffRes, timeRes, assignRes] = await Promise.all([
+      const [classRes, staffRes, timeRes, assignRes, breakRes] = await Promise.all([
         axios.get(`${apiUrl}/subjects/mapping`, { headers: { Authorization: `Bearer ${token}` } }),
         axios.get(`${apiUrl}/staff/admin/all-staff`, { headers: { Authorization: `Bearer ${token}` } }),
         axios.get(`${apiUrl}/timetables/all`, { headers: { Authorization: `Bearer ${token}` } }),
-        axios.get(`${apiUrl}/assignments`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: [] }))
+        axios.get(`${apiUrl}/assignments`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: [] })),
+        axios.get(`${apiUrl}/timetables/break-config`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null)
       ]);
       
       setClassesData(sortClasses(classRes.data || [], c => c.class_level));
       setTeachers(staffRes.data || []);
       setAllTimetables(timeRes.data || []);
       setClassAssignments(assignRes.data || []);
+      if (breakRes?.data?.breakConfig) {
+        setBreakConfig(breakRes.data.breakConfig);
+        try {
+          localStorage.setItem('school_timetable_break_config', JSON.stringify(breakRes.data.breakConfig));
+        } catch {
+          // ignore localStorage write error
+        }
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -575,12 +604,15 @@ const TimetableManager = ({ apiUrl, token }) => {
         ? (editingClass.sections ? editingClass.sections.split(',').map(s => s.trim()).filter(Boolean) : ['A'])
         : [editingSection];
 
-      const promises = sectionsToSave.map(sec => {
+      if (breakSaveTimerRef.current) clearTimeout(breakSaveTimerRef.current);
+
+      const promises = sectionsToSave.map((sec, idx) => {
         const entriesToSave = buildEntriesForSave(isPublished, sec);
         return axios.post(`${apiUrl}/timetables`, {
           class_level: editingClass.class_level,
           section: sec,
-          entries: entriesToSave
+          entries: entriesToSave,
+          ...(idx === 0 ? { breakConfig } : {})
         }, { headers: { Authorization: `Bearer ${token}` } });
       });
 

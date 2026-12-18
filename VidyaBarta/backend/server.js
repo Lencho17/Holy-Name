@@ -192,6 +192,7 @@ app.use('/api/files', fileRoutes);
 app.use('/api/upload', apiLimiter, uploadRoutes);
 app.use('/api/settings', apiLimiter, settingsRoutes);
 app.use('/api/saas-pricing', apiLimiter, saasPricingRoutes);
+app.use('/api/saas-settings/inquiries', submissionLimiter);
 app.use('/api/saas-settings', apiLimiter, saasSettingsRoutes);
 app.use('/api/bulk-upload', apiLimiter, bulkUploadRoutes);
 app.use('/api/holidays', apiLimiter, holidayRoutes);

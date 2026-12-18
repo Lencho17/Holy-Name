@@ -5,6 +5,7 @@ import { StudentAuthContext } from '../context/StudentAuthContext';
 import { FaCalendarAlt, FaFilePdf, FaSpinner, FaUtensils, FaCoffee } from 'react-icons/fa';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { parseStudentClass, formatStudentClassLabel } from '../utils/studentClass';
 
 const StudentTimetable = () => {
   const { API_URL } = useContext(SiteDataContext);
@@ -17,12 +18,14 @@ const StudentTimetable = () => {
   const [periodColumns, setPeriodColumns] = useState([]);
   const [gridData, setGridData] = useState([]);
 
-  // Recess / Tiffin Breaks Configuration (loaded from school setup)
-  const [breakConfig] = useState(() => {
+  // Recess / Tiffin Breaks Configuration (synced from school setup via backend)
+  const [breakConfig, setBreakConfig] = useState(() => {
     try {
       const saved = localStorage.getItem('school_timetable_break_config');
       if (saved) return JSON.parse(saved);
-    } catch (e) {}
+    } catch {
+      // ignore localStorage parse error
+    }
     return {
       count: 1,
       break1: { afterPeriod: 4, label: 'Recess / Tiffin Break', start: '11:15', end: '11:45' },
@@ -42,17 +45,8 @@ const StudentTimetable = () => {
     return list.sort((a, b) => a.afterPeriod - b.afterPeriod);
   };
 
-  const getParsedClass = () => {
-    let grade = student.grade || '';
-    let sec = student.section || 'A';
-    if (grade.includes(' ')) {
-      const parts = grade.split(' ');
-      grade = parts[0];
-      sec = parts[1];
-    }
-    return { grade, sec };
-  };
-  const { grade, sec } = getParsedClass();
+  const { classLevel: grade, section: sec } = parseStudentClass(student?.grade, student?.section);
+  const classDisplay = formatStudentClassLabel(grade);
 
   useEffect(() => {
     if (token) fetchTimetable();
@@ -61,7 +55,19 @@ const StudentTimetable = () => {
   const fetchTimetable = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${API_URL}/student-portal/timetable`, { headers: { Authorization: `Bearer ${token}` } });
+      const authHeaders = { headers: { Authorization: `Bearer ${token}` } };
+      const [res, breakRes] = await Promise.all([
+        axios.get(`${API_URL}/student-portal/timetable`, authHeaders),
+        axios.get(`${API_URL}/student-portal/timetable/break-config`, authHeaders).catch(() => null),
+      ]);
+      if (breakRes?.data?.breakConfig) {
+        setBreakConfig(breakRes.data.breakConfig);
+        try {
+          localStorage.setItem('school_timetable_break_config', JSON.stringify(breakRes.data.breakConfig));
+        } catch {
+          // ignore localStorage write error
+        }
+      }
       const entries = res.data || [];
       setTimetable(entries);
       
@@ -110,7 +116,7 @@ const StudentTimetable = () => {
     
     const doc = new jsPDF('landscape');
     doc.setFontSize(18);
-    doc.text(`${student.name} - Class ${grade} (${sec}) Timetable`, 14, 20);
+    doc.text(`${student?.name || 'Student'} - ${classDisplay} (${sec}) Timetable`, 14, 20);
     
     const activeBreaks = getActiveBreaks(maxPeriod);
     const headRow = ['Day'];
@@ -145,7 +151,7 @@ const StudentTimetable = () => {
         const brk = activeBreaks.find(b => b.afterPeriod === i);
         if (brk) {
           const timeStr = brk.start && brk.end ? `\n(${brk.start} - ${brk.end})` : '';
-          row.push(`RECESS / BREAK${timeStr}`);
+          row.push(`${(brk.label || brk.defaultLabel || 'RECESS').toUpperCase()}${timeStr}`);
         }
       }
       return row;
@@ -184,7 +190,7 @@ const StudentTimetable = () => {
           <FaCalendarAlt className="text-3xl text-indigo-500" />
         </div>
         <h3 className="text-xl font-bold text-gray-800 mb-2">No Timetable Published Yet</h3>
-        <p className="text-gray-500">Your school administrator hasn't published the timetable for Class {grade} - {sec} yet. Please check back later!</p>
+        <p className="text-gray-500">Your school administrator hasn't published the timetable for {classDisplay} - {sec} yet. Please check back later!</p>
       </div>
     );
   }
@@ -198,7 +204,7 @@ const StudentTimetable = () => {
           </div>
           <div>
             <h2 className="text-2xl font-bold text-gray-900">My Class Timetable</h2>
-            <p className="text-sm text-gray-500 mt-1">Class {grade} ({sec})</p>
+            <p className="text-sm text-gray-500 mt-1">{classDisplay} ({sec})</p>
           </div>
         </div>
         <button 

@@ -131,6 +131,7 @@ router.post('/login', async (req, res) => {
             rollNumber: student.admission_id,
             admissionId: student.admission_id,
             grade: student.grade,
+            section: student.section || null,
             email: student.email,
             school_id: student.school_id,
             schoolName,

@@ -1,47 +1,52 @@
-import React, { useState, useContext, useEffect, useRef } from 'react';
+import React, { useState, useContext, useEffect, useRef, lazy, Suspense } from 'react';
 import axios from 'axios';
 import { NavLink } from 'react-router-dom';
 import { FiChevronDown, FiMenu, FiHome, FiBriefcase, FiBox, FiLayers, FiStar, FiCreditCard, FiDollarSign, FiUsers, FiSettings, FiMonitor } from 'react-icons/fi';
 import { FaUsers, FaClipboardList, FaCheckCircle, FaChartLine, FaSignOutAlt, FaSearch, FaImage, FaVideo, FaStar, FaChalkboardTeacher, FaPlus, FaTrash, FaEdit, FaSave, FaCalendarAlt, FaBars, FaTimes, FaCog, FaEnvelope, FaEnvelopeOpen, FaShareAlt, FaGraduationCap, FaSpinner, FaInfoCircle, FaCommentDots, FaEnvelopeOpenText, FaDownload, FaBriefcase, FaIdCard, FaLaptop, FaBuilding, FaClock, FaBookOpen, FaQuestionCircle, FaUserTie, FaGavel, FaAward, FaTrophy, FaAngleDown, FaCalendarCheck, FaEye, FaFileUpload, FaFileAlt, FaTools, FaPowerOff, FaMapMarkerAlt, FaDesktop, FaMobileAlt, FaTabletAlt, FaGlobe, FaChevronDown, FaChevronUp, FaBan, FaUnlock, FaShieldAlt, FaLeaf, FaUser, FaTransgender, FaUserPlus } from 'react-icons/fa';
-import JSZip from 'jszip';
-import { saveAs } from 'file-saver';
 import toast from 'react-hot-toast';
 import { SiteDataContext } from '../context/SiteDataContext';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { motion } from 'framer-motion';
-import SchoolStatusSettings from './SchoolStatusSettings';
-import BulkUpload from './BulkUpload';
-import HolidaySettings from './HolidaySettings';
-import IDCardViewer from './IDCardViewer';
-import AdminStaffLeaves from './AdminStaffLeaves';
-import AdminStaffRequests from './AdminStaffRequests';
-import FeeManagement from './FeeManagement';
-import AdminStaffAssignments from './AdminStaffAssignments';
-import AdminPayroll from './AdminPayroll';
-import AdminAnnouncements from './AdminAnnouncements';
-import StudentProfileViewer from './StudentProfileViewer';
-import SchoolAdminsManager from './SchoolAdminsManager';
-import TeachersManager from './TeachersManager';
 import { FaIdBadge, FaMoneyCheckAlt, FaBullhorn, FaPaperPlane, FaDatabase, FaTree, FaLayerGroup, FaBell } from 'react-icons/fa';
-import ExamManagement from './ExamManagement';
-import AdmitCardPanel from './AdmitCardPanel';
-import ResultsPortal from './ResultsPortal';
-import TimetableManager from './TimetableManager';
-import SeatArrangement from './SeatArrangement';
-import AttendanceManager from './AttendanceManager';
-import AdminStaffAttendance from './AdminStaffAttendance';
-import CertificateGenerator from './CertificateGenerator';
-import CommunicationHub from './CommunicationHub';
-import WalletDashboard from './WalletDashboard';
-import DomainManager from './DomainManager';
-import ClassSubjectConfig from './ClassSubjectConfig';
-import ClassSubjectTeacher from './ClassSubjectTeacher';
-import ManageSchoolClasses from './ManageSchoolClasses';
 import ConfirmModal from './ConfirmModal';
-import SystemLogs from './SystemLogs';
-import OnlineUsersWidget from './OnlineUsersWidget';
 import { HumanReadableLog, parseLogDetails } from '../utils/logFormatter';
 import { sortClasses, DEFAULT_SCHOOL_CLASSES } from '../utils/classOrder';
+
+const AdminDashboardCharts = lazy(() => import('./AdminDashboardCharts'));
+const SchoolStatusSettings = lazy(() => import('./SchoolStatusSettings'));
+const BulkUpload = lazy(() => import('./BulkUpload'));
+const HolidaySettings = lazy(() => import('./HolidaySettings'));
+const IDCardViewer = lazy(() => import('./IDCardViewer'));
+const AdminStaffLeaves = lazy(() => import('./AdminStaffLeaves'));
+const AdminStaffRequests = lazy(() => import('./AdminStaffRequests'));
+const FeeManagement = lazy(() => import('./FeeManagement'));
+const AdminStaffAssignments = lazy(() => import('./AdminStaffAssignments'));
+const AdminPayroll = lazy(() => import('./AdminPayroll'));
+const AdminAnnouncements = lazy(() => import('./AdminAnnouncements'));
+const StudentProfileViewer = lazy(() => import('./StudentProfileViewer'));
+const SchoolAdminsManager = lazy(() => import('./SchoolAdminsManager'));
+const TeachersManager = lazy(() => import('./TeachersManager'));
+const ExamManagement = lazy(() => import('./ExamManagement'));
+const AdmitCardPanel = lazy(() => import('./AdmitCardPanel'));
+const ResultsPortal = lazy(() => import('./ResultsPortal'));
+const TimetableManager = lazy(() => import('./TimetableManager'));
+const SeatArrangement = lazy(() => import('./SeatArrangement'));
+const AttendanceManager = lazy(() => import('./AttendanceManager'));
+const AdminStaffAttendance = lazy(() => import('./AdminStaffAttendance'));
+const CertificateGenerator = lazy(() => import('./CertificateGenerator'));
+const CommunicationHub = lazy(() => import('./CommunicationHub'));
+const WalletDashboard = lazy(() => import('./WalletDashboard'));
+const DomainManager = lazy(() => import('./DomainManager'));
+const ClassSubjectConfig = lazy(() => import('./ClassSubjectConfig'));
+const ClassSubjectTeacher = lazy(() => import('./ClassSubjectTeacher'));
+const ManageSchoolClasses = lazy(() => import('./ManageSchoolClasses'));
+const SystemLogs = lazy(() => import('./SystemLogs'));
+const OnlineUsersWidget = lazy(() => import('./OnlineUsersWidget'));
+
+const AdminSectionFallback = () => (
+  <div className="flex items-center justify-center py-16 text-gray-500 gap-2.5">
+    <FaSpinner className="animate-spin text-blue-600 text-lg" />
+    <span className="text-sm font-medium">Loading module...</span>
+  </div>
+);
 
 const SidebarItem = ({ active, onClick, icon: Icon, label, children }) => {
   const [isOpen, ReactSetIsOpen] = React.useState(false);
@@ -1059,6 +1064,10 @@ function AdminPage() {
   const handleDownloadAllDocuments = async (app) => {
     setIsDownloadingFiles(true);
     try {
+      const [{ default: JSZip }, { saveAs }] = await Promise.all([
+        import('jszip'),
+        import('file-saver'),
+      ]);
       const zip = new JSZip();
       const folderName = `Documents_${app.studentName.replace(/\s+/g, '_')}_${app.referenceNumber || app._id.slice(-6)}`;
       const folder = zip.folder(folderName);
@@ -6767,58 +6776,7 @@ function AdminPage() {
       </div>
 
       {/* Analytics Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-          className="bg-white rounded-xl p-6 border border-gray-100 shadow-[0_15px_40px_rgba(0,0,0,0.03)]"
-        >
-          <h3 className="text-lg font-black text-gray-800 mb-6">Student Distribution by Class</h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[
-                { name: 'Class 1', students: 45 },
-                { name: 'Class 2', students: 52 },
-                { name: 'Class 3', students: 38 },
-                { name: 'Class 4', students: 65 },
-                { name: 'Class 5', students: 48 },
-              ]}>
-                <XAxis dataKey="name" tick={{fontSize: 12}} stroke="#9CA3AF" />
-                <YAxis tick={{fontSize: 12}} stroke="#9CA3AF" />
-                <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }} />
-                <Bar dataKey="students" fill="#3B82F6" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}
-          className="bg-white rounded-xl p-6 border border-gray-100 shadow-[0_15px_40px_rgba(0,0,0,0.03)]"
-        >
-          <h3 className="text-lg font-black text-gray-800 mb-6">Gender Ratio</h3>
-          <div className="h-64 flex justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={[
-                    { name: 'Boys', value: 540 },
-                    { name: 'Girls', value: 430 },
-                  ]}
-                  cx="50%" cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
-                  dataKey="value"
-                >
-                  <Cell fill="#3B82F6" />
-                  <Cell fill="#EC4899" />
-                </Pie>
-                <Tooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-      </div>
+      <AdminDashboardCharts />
 
       {/* Recent Applications Table */}
       <div className="bg-white/80 backdrop-blur-xl rounded-xl border border-white/50 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.05)] relative">
@@ -9468,6 +9426,7 @@ function AdminPage() {
         </header>
 
         <div className="flex-1 overflow-y-auto p-4 lg:p-8 bg-slate-50">
+          <Suspense fallback={<AdminSectionFallback />}>
 
           {/* Urgent Platform Alert Banner from SuperAdmin */}
           {activePlatformBanner && (
@@ -13015,6 +12974,7 @@ function AdminPage() {
             </form>
           </div>
         )}
+          </Suspense>
 
       </div>
     </main>

@@ -632,6 +632,44 @@ const SaaSHome = () => {
     contact_phone: '+91 98765 43210',
   });
   const [contactSubmitted, setContactSubmitted] = useState(false);
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactError, setContactError] = useState('');
+  const [contactTrackingRef, setContactTrackingRef] = useState('');
+
+  const handleDemoSubmit = async (e) => {
+    e.preventDefault();
+    if (contactSubmitting) return;
+
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    const payload = {
+      firstName: String(formData.get('firstName') || '').trim(),
+      lastName: String(formData.get('lastName') || '').trim(),
+      email: String(formData.get('email') || '').trim(),
+      organization: String(formData.get('organization') || '').trim(),
+      message: String(formData.get('message') || '').trim(),
+    };
+
+    try {
+      setContactSubmitting(true);
+      setContactError('');
+      setContactSubmitted(false);
+
+      const apiBase = import.meta.env.VITE_API_URL || '/api';
+      const res = await axios.post(`${apiBase}/saas-settings/inquiries`, payload);
+      setContactTrackingRef(res.data?.inquiry?.tracking_number || '');
+      setContactSubmitted(true);
+      form.reset();
+    } catch (err) {
+      setContactError(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          'Unable to submit your request right now. Please try again.'
+      );
+    } finally {
+      setContactSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -1221,18 +1259,24 @@ const SaaSHome = () => {
                 className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold flex items-center gap-2.5"
               >
                 <FiCheckCircle className="text-emerald-600 w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>Thank you! Your demo request has been recorded—our onboarding team will contact you shortly.</span>
+                <span>
+                  Thank you! Your demo request has been recorded
+                  {contactTrackingRef ? ` (Ref: ${contactTrackingRef})` : ''}
+                  —our onboarding team will contact you shortly.
+                </span>
               </div>
             )}
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setContactSubmitted(true);
-                e.target.reset();
-              }}
-              className="space-y-5"
-            >
+            {contactError && (
+              <div
+                role="alert"
+                className="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-semibold"
+              >
+                {contactError}
+              </div>
+            )}
+
+            <form onSubmit={handleDemoSubmit} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label htmlFor="saas-first-name" className="block text-xs font-bold text-slate-700 mb-1.5">
@@ -1316,9 +1360,10 @@ const SaaSHome = () => {
 
               <button
                 type="submit"
-                className="w-full py-3.5 px-6 rounded-xl bg-slate-950 hover:bg-blue-600 text-white font-bold text-sm shadow-md transition-colors cursor-pointer"
+                disabled={contactSubmitting}
+                className="w-full py-3.5 px-6 rounded-xl bg-slate-950 hover:bg-blue-600 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md transition-colors cursor-pointer"
               >
-                Request Demo &amp; Consultation
+                {contactSubmitting ? 'Sending Request...' : 'Request Demo & Consultation'}
               </button>
             </form>
           </div>

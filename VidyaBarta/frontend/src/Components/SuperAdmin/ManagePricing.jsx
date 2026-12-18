@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FiEdit, FiTrash2, FiPlus, FiStar } from 'react-icons/fi';
+import { getAuthHeaders } from '../../utils/authHeaders';
 
 export default function ManagePricing() {
   const [plans, setPlans] = useState([]);
@@ -45,11 +46,13 @@ export default function ManagePricing() {
         features: JSON.stringify(currentPlan.features.filter(f => f.trim() !== '')),
       };
 
+      const config = { headers: getAuthHeaders('admin') };
+
       if (currentPlan.id) {
-        await axios.put(`${apiBase}/saas-pricing/${currentPlan.id}`, payload);
+        await axios.put(`${apiBase}/saas-pricing/${currentPlan.id}`, payload, config);
         alert('Plan updated successfully');
       } else {
-        await axios.post(`${apiBase}/saas-pricing`, payload);
+        await axios.post(`${apiBase}/saas-pricing`, payload, config);
         alert('Plan created successfully');
       }
       setIsEditing(false);
@@ -77,7 +80,7 @@ export default function ManagePricing() {
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this pricing plan?')) return;
     try {
-      await axios.delete(`${apiBase}/saas-pricing/${id}`);
+      await axios.delete(`${apiBase}/saas-pricing/${id}`, { headers: getAuthHeaders('admin') });
       fetchPlans();
     } catch (error) {
       console.error('Error deleting plan', error);

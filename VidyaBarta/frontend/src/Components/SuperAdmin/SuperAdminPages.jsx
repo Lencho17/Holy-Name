@@ -22,6 +22,7 @@ import { FaSpinner, FaTrash, FaEdit, FaPlus } from 'react-icons/fa';
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 import { ManageSchools } from './ManageSchools';
 import { sortClasses } from '../../utils/classOrder';
+import { getAuthHeaders } from '../../utils/authHeaders';
 
 // Premium Page Wrapper
 const PageWrapper = ({ title, children }) => (
@@ -893,10 +894,11 @@ export const FeatureSections = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      const config = { headers: getAuthHeaders('admin') };
       if (formData.id) {
-        await axios.put(`${API_URL}/saas-settings/features/${formData.id}`, formData);
+        await axios.put(`${API_URL}/saas-settings/features/${formData.id}`, formData, config);
       } else {
-        await axios.post(`${API_URL}/saas-settings/features`, formData);
+        await axios.post(`${API_URL}/saas-settings/features`, formData, config);
       }
       fetchFeatures();
       setIsModalOpen(false);
@@ -908,7 +910,7 @@ export const FeatureSections = () => {
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this Feature?')) return;
     try {
-      await axios.delete(`${API_URL}/saas-settings/features/${id}`);
+      await axios.delete(`${API_URL}/saas-settings/features/${id}`, { headers: getAuthHeaders('admin') });
       fetchFeatures();
     } catch (err) {
       alert('Failed to delete Feature');
@@ -1012,10 +1014,11 @@ export const Faqs = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      const config = { headers: getAuthHeaders('admin') };
       if (formData.id) {
-        await axios.put(`${API_URL}/saas-settings/faqs/${formData.id}`, formData);
+        await axios.put(`${API_URL}/saas-settings/faqs/${formData.id}`, formData, config);
       } else {
-        await axios.post(`${API_URL}/saas-settings/faqs`, formData);
+        await axios.post(`${API_URL}/saas-settings/faqs`, formData, config);
       }
       fetchFaqs();
       setIsModalOpen(false);
@@ -1027,7 +1030,7 @@ export const Faqs = () => {
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this FAQ?')) return;
     try {
-      await axios.delete(`${API_URL}/saas-settings/faqs/${id}`);
+      await axios.delete(`${API_URL}/saas-settings/faqs/${id}`, { headers: getAuthHeaders('admin') });
       fetchFaqs();
     } catch (err) {
       alert('Failed to delete FAQ');

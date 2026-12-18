@@ -1,8 +1,18 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Navigate, Outlet, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+
+const MAX_SESSION_MS = 2 * 60 * 60 * 1000; // 2 hours
+
+const SESSION_KEYS_BY_ROLE = {
+  admin: ['adminToken', 'adminData', 'loginTimestamp'],
+  staff: ['staffToken', 'staffData', 'loginTimestamp'],
+  default: ['adminToken', 'adminData', 'staffToken', 'staffData', 'loginTimestamp'],
+};
 
 const ProtectedRoute = ({ role }) => {
   const navigate = useNavigate();
+  const expiredHandledRef = useRef(false);
 
   useEffect(() => {
     let loginTimestamp = localStorage.getItem('loginTimestamp');
@@ -14,25 +24,16 @@ const ProtectedRoute = ({ role }) => {
     const checkSession = () => {
       const storedTimestamp = localStorage.getItem('loginTimestamp');
       if (!storedTimestamp) return;
-      
-      const elapsed = Date.now() - parseInt(storedTimestamp, 10);
-      const maxDuration = 2 * 60 * 60 * 1000; // 2 hours
 
-      if (elapsed >= maxDuration) {
-        alert('Your session has expired (2 hour limit). Please log in again.');
-        if (role === 'admin') {
-          localStorage.removeItem('adminToken');
-          localStorage.removeItem('adminData');
-          navigate('/login', { replace: true });
-        } else if (role === 'staff') {
-          localStorage.removeItem('staffToken');
-          localStorage.removeItem('staffData');
-          navigate('/login', { replace: true });
-        } else {
-          localStorage.removeItem('adminToken');
-          localStorage.removeItem('staffToken');
-          navigate('/login', { replace: true });
-        }
+      const elapsed = Date.now() - parseInt(storedTimestamp, 10);
+      if (elapsed >= MAX_SESSION_MS && !expiredHandledRef.current) {
+        expiredHandledRef.current = true;
+        const keysToClear = SESSION_KEYS_BY_ROLE[role] || SESSION_KEYS_BY_ROLE.default;
+        keysToClear.forEach((key) => localStorage.removeItem(key));
+        toast.error('Your session has expired (2 hour limit). Please log in again.', {
+          id: 'session-expired',
+        });
+        navigate('/login', { replace: true });
       }
     };
 
@@ -53,7 +54,6 @@ const ProtectedRoute = ({ role }) => {
       return <Navigate to="/login" replace />;
     }
   } else {
-    // If no specific role is required, check if any token exists
     const token = localStorage.getItem('adminToken') || localStorage.getItem('staffToken');
     if (!token) {
       return <Navigate to="/login" replace />;

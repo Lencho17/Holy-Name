@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const { protect } = require('../middleware/auth');
+const { protect, protectAnyStaff } = require('../middleware/auth');
 const supabase = require('../config/supabase');
 const { generateSchoolTimetable, isMatchingClass, normalizeClassName } = require('../services/timetableGenerator');
 const { resolveSchoolIdFromAuth } = require('../utils/envAuth');
+const { BREAK_CONFIG_MARKER_CLASS, readBreakConfig, writeBreakConfig } = require('../utils/timetableBreakConfig');
 
 // Helper to resolve school_id from request or defaults
 const resolveSchoolId = async (req) => {
@@ -20,6 +21,34 @@ const resolveSchoolId = async (req) => {
   return school_id;
 };
 
+// @desc    Get saved Recess / Tiffin break configuration for the school
+// @route   GET /api/timetables/break-config
+// @access  Private (Admin / Staff)
+router.get('/break-config', protectAnyStaff, async (req, res) => {
+  try {
+    const schoolId = await resolveSchoolId(req);
+    const breakConfig = await readBreakConfig(supabase, schoolId);
+    res.json({ breakConfig });
+  } catch (err) {
+    console.error('Error loading break config:', err);
+    res.status(500).json({ message: 'Failed to load break configuration' });
+  }
+});
+
+// @desc    Update Recess / Tiffin break configuration for the school
+// @route   PUT /api/timetables/break-config
+// @access  Private (Admin)
+router.put('/break-config', protect, async (req, res) => {
+  try {
+    const schoolId = await resolveSchoolId(req);
+    const breakConfig = await writeBreakConfig(supabase, schoolId, req.body?.breakConfig || req.body);
+    res.json({ breakConfig });
+  } catch (err) {
+    console.error('Error saving break config:', err);
+    res.status(500).json({ message: 'Failed to save break configuration' });
+  }
+});
+
 // @desc    Get all timetables for the school (used for clash detection and overview)
 // @route   GET /api/timetables/all
 // @access  Private
@@ -28,11 +57,12 @@ router.get('/all', protect, async (req, res) => {
     const { data, error } = await supabase
       .from('class_timetable')
       .select('*')
+      .neq('class_level', BREAK_CONFIG_MARKER_CLASS)
       .order('day_of_week', { ascending: true })
       .order('period_number', { ascending: true });
       
     if (error) throw error;
-    res.json(data || []);
+    res.json((data || []).filter((r) => r.class_level !== BREAK_CONFIG_MARKER_CLASS));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server Error' });
@@ -72,7 +102,7 @@ router.get('/:class_level/:section', protect, async (req, res) => {
 // @access  Private (Admin)
 router.post('/', protect, async (req, res) => {
   try {
-    const { class_level, section, entries } = req.body; 
+    const { class_level, section, entries, breakConfig } = req.body; 
     
     // 1. Validate max 6 classes per day for each teacher across all classes in the school
     if (entries && entries.length > 0) {
@@ -82,8 +112,9 @@ router.post('/', protect, async (req, res) => {
 
       if (fetchErr) throw fetchErr;
 
-      // Filter out entries belonging to the class and section being updated (fuzzy match)
+      // Filter out entries belonging to the class and section being updated (fuzzy match) or internal config rows
       const otherEntries = (allTimetables || []).filter(t => 
+        t.class_level !== BREAK_CONFIG_MARKER_CLASS &&
         !(isMatchingClass(t.class_level, class_level) && String(t.section || '').trim().toUpperCase() === String(section).trim().toUpperCase())
       );
 
@@ -193,8 +224,16 @@ router.post('/', protect, async (req, res) => {
         .select();
         
       if (error) throw error;
+      if (breakConfig) {
+        const schoolId = await resolveSchoolId(req);
+        await writeBreakConfig(supabase, schoolId, breakConfig);
+      }
       res.status(201).json(data);
     } else {
+      if (breakConfig) {
+        const schoolId = await resolveSchoolId(req);
+        await writeBreakConfig(supabase, schoolId, breakConfig);
+      }
       res.json([]);
     }
   } catch (err) {

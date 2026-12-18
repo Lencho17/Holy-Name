@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getAuthHeaders } from '../utils/authHeaders';
 
 export default function FileUpload() {
   const [file, setFile] = useState(null);
@@ -41,6 +42,7 @@ export default function FileUpload() {
       const apiBase = import.meta.env.VITE_API_URL || '/api';
       const response = await fetch(`${apiBase}/upload`, {
         method: 'POST',
+        headers: getAuthHeaders('any'),
         body: formData,
       });
 

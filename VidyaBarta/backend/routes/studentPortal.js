@@ -2,7 +2,8 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
 const { protectStudent } = require('../middleware/auth');
-const { getEquivalentClasses } = require('../utils/classMapping');
+const { getEquivalentClasses, parseStudentClass } = require('../utils/classMapping');
+const { readBreakConfig } = require('../utils/timetableBreakConfig');
 
 
 function getRoman(numStr) {
@@ -12,19 +13,6 @@ function getRoman(numStr) {
     '11': 'XI', '12': 'XII'
   };
   return map[numStr] || numStr;
-}
-
-function parseStudentClass(student) {
-  let classLevel = student.grade;
-  let section = student.section || 'A';
-  
-  if (classLevel && classLevel.includes(' ')) {
-    const parts = classLevel.split(' ');
-    classLevel = parts[0];
-    section = parts[1];
-  }
-  
-  return { classLevel, section };
 }
 
 
@@ -216,6 +204,19 @@ router.get('/transactions', protectStudent, async (req, res) => {
   }
 });
 
+
+// @route   GET /api/student-portal/timetable/break-config
+// @desc    Get synced recess / tiffin break config for student's school
+// @access  Private (Student)
+router.get('/timetable/break-config', protectStudent, async (req, res) => {
+  try {
+    const breakConfig = await readBreakConfig(supabase, req.student?.school_id);
+    res.json({ breakConfig });
+  } catch (error) {
+    console.error('Error fetching timetable break config:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
 
 // @route   GET /api/student-portal/timetable
 // @desc    Get student's class timetable

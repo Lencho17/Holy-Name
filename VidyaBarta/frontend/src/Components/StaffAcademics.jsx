@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FaGraduationCap, FaFileAlt, FaPen, FaClipboardList, FaUsers, FaUpload } from 'react-icons/fa';
+import { getAuthHeaders } from '../utils/authHeaders';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -53,7 +54,10 @@ const StaffAcademics = () => {
     setUploadingFile(true);
     try {
       const res = await axios.post(`${API_URL}/upload`, formDataObj, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          ...getAuthHeaders('staff'),
+        },
       });
       setFormData({ ...formData, file_url: res.data.url || res.data.secure_url });
     } catch (err) {

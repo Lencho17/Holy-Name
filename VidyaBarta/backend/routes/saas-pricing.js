@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
+const { protect, authorize } = require('../middleware/auth');
 
 // Public route to fetch pricing plans
 router.get('/', async (req, res) => {
@@ -18,10 +19,9 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Create new pricing plan (Admin only)
-router.post('/', async (req, res) => {
+// Create new pricing plan (SuperAdmin / Developer only)
+router.post('/', protect, authorize('superadmin'), async (req, res) => {
   try {
-    // In a real app we would verify req.admin
     const { name, description, price, interval, features, is_popular, button_text, button_link, sort_order } = req.body;
     
     const { data, error } = await supabase
@@ -40,8 +40,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Update pricing plan (Admin only)
-router.put('/:id', async (req, res) => {
+// Update pricing plan (SuperAdmin / Developer only)
+router.put('/:id', protect, authorize('superadmin'), async (req, res) => {
   try {
     const { id } = req.params;
     const { name, description, price, interval, features, is_popular, button_text, button_link, sort_order } = req.body;
@@ -61,8 +61,8 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// Delete pricing plan (Admin only)
-router.delete('/:id', async (req, res) => {
+// Delete pricing plan (SuperAdmin / Developer only)
+router.delete('/:id', protect, authorize('superadmin'), async (req, res) => {
   try {
     const { id } = req.params;
     const { error } = await supabase

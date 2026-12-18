@@ -1,69 +1,65 @@
 const jwt = require('jsonwebtoken');
 const supabase = require('../config/supabase');
+const { getEnvSuperadminUser, isEnvSuperadminDecoded } = require('../utils/envAuth');
+
+const extractToken = (req) => {
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+    return req.headers.authorization.split(' ')[1];
+  }
+  if (req.query && req.query.token) {
+    return req.query.token;
+  }
+  return null;
+};
+
+const resolveAdminByDecoded = async (decoded, selectFields = 'id, name, email, phone, role, is_approved, school_id') => {
+  if (isEnvSuperadminDecoded(decoded)) {
+    return getEnvSuperadminUser();
+  }
+  const { data: user, error } = await supabase
+    .from('admins')
+    .select(selectFields)
+    .eq('id', decoded.id)
+    .single();
+  if (error || !user) return null;
+  return user;
+};
 
 const protect = async (req, res, next) => {
-  let token;
-
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  } else if (req.query.token) {
-    token = req.query.token;
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({ message: 'Not authorized, no token' });
   }
 
-  if (token) {
-    if (token === 'hardcoded-superadmin-token') {
-      req.user = { id: 'super-admin-id', name: 'System Admin', email: 'lenchosolutions17@gmail.com', role: 'superadmin' };
-      return next();
-    }
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const { data: user, error } = await supabase
-        .from('admins')
-        .select('id, name, email, phone, role, is_approved, otp, otp_expires, new_admin_otp, new_admin_otp_expires, school_id')
-        .eq('id', decoded.id)
-        .single();
-      
-      if (error || !user) {
-        return res.status(401).json({ message: 'Not authorized, user not found' });
-      }
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await resolveAdminByDecoded(
+      decoded,
+      'id, name, email, phone, role, is_approved, otp, otp_expires, new_admin_otp, new_admin_otp_expires, school_id'
+    );
 
-      req.user = user;
-      return next();
-    } catch (error) {
-      return res.status(401).json({ message: 'Not authorized, token failed' });
+    if (!user) {
+      return res.status(401).json({ message: 'Not authorized, user not found' });
     }
+
+    req.user = user;
+    return next();
+  } catch {
+    return res.status(401).json({ message: 'Not authorized, token failed' });
   }
-
-  // No token provided
-  return res.status(401).json({ message: 'Not authorized, no token' });
 };
 
 const optionalProtect = async (req, res, next) => {
-  let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  } else if (req.query.token) {
-    token = req.query.token;
-  }
-
+  const token = extractToken(req);
   if (token) {
-    if (token === 'hardcoded-superadmin-token') {
-      req.user = { id: 'super-admin-id', name: 'System Admin', email: 'lenchosolutions17@gmail.com', role: 'superadmin' };
-      return next();
-    }
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const { data: user } = await supabase
-        .from('admins')
-        .select('id, name, email, phone, role, is_approved, school_id')
-        .eq('id', decoded.id)
-        .single();
-      
+      const user = await resolveAdminByDecoded(decoded, 'id, name, email, phone, role, is_approved, school_id');
       if (user) {
         req.user = user;
       }
-    } catch (error) {
-      // ignore
+    } catch {
+      // ignore invalid optional token
     }
   }
   return next();
@@ -81,187 +77,139 @@ const authorize = (...roles) => {
     if (req.user.role === 'developer' || allowedRoles.includes(req.user.role)) {
       return next();
     }
-    
-    return res.status(403).json({ 
-      message: `User role ${req.user.role} is not authorized to access this route` 
+
+    return res.status(403).json({
+      message: `User role ${req.user.role} is not authorized to access this route`
     });
   };
 };
 
 const protectStaff = async (req, res, next) => {
-  let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  } else if (req.query.token) {
-    token = req.query.token;
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({ message: 'Not authorized, no token' });
   }
 
-  if (token) {
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const { data: staff, error } = await supabase
-        .from('staff')
-        .select('*')
-        .eq('id', decoded.id)
-        .single();
-      
-      if (error || !staff) {
-        return res.status(401).json({ message: 'Not authorized, staff not found' });
-      }
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const { data: staff, error } = await supabase
+      .from('staff')
+      .select('*')
+      .eq('id', decoded.id)
+      .single();
 
-      req.staff = staff;
-      return next();
-    } catch (error) {
-      return res.status(401).json({ message: 'Not authorized, token failed' });
+    if (error || !staff) {
+      return res.status(401).json({ message: 'Not authorized, staff not found' });
     }
-  }
 
-  return res.status(401).json({ message: 'Not authorized, no token' });
+    req.staff = staff;
+    return next();
+  } catch {
+    return res.status(401).json({ message: 'Not authorized, token failed' });
+  }
 };
 
 const protectStudent = async (req, res, next) => {
-  let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  } else if (req.query.token) {
-    token = req.query.token;
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({ message: 'Not authorized, no token' });
   }
 
-  if (token) {
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      
-      const { data: student, error } = await supabase
-        .from('students')
-        .select('*')
-        .eq('id', decoded.id)
-        .single();
-      
-      if (error || !student) {
-        return res.status(401).json({ message: 'Not authorized, student not found' });
-      }
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const { data: student, error } = await supabase
+      .from('students')
+      .select('*')
+      .eq('id', decoded.id)
+      .single();
 
-      req.student = student;
-      return next();
-    } catch (error) {
-      return res.status(401).json({ message: 'Not authorized, token failed' });
+    if (error || !student) {
+      return res.status(401).json({ message: 'Not authorized, student not found' });
     }
-  }
 
-  return res.status(401).json({ message: 'Not authorized, no token' });
+    req.student = student;
+    return next();
+  } catch {
+    return res.status(401).json({ message: 'Not authorized, token failed' });
+  }
 };
 
 const protectAnyStaff = async (req, res, next) => {
-  let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  } else if (req.query.token) {
-    token = req.query.token;
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({ message: 'Not authorized, no token' });
   }
 
-  if (token) {
-    if (token === 'hardcoded-superadmin-token') {
-      req.user = { id: 'super-admin-id', name: 'System Admin', email: 'lenchosolutions17@gmail.com', role: 'superadmin' };
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const user = await resolveAdminByDecoded(decoded, 'id, name, email, phone, role, is_approved, school_id');
+    if (user) {
+      req.user = user;
       return next();
     }
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      
-      // Try admin first
-      const { data: user } = await supabase
-        .from('admins')
-        .select('id, name, email, phone, role, is_approved, school_id')
-        .eq('id', decoded.id)
-        .single();
-      
-      if (user) {
-        req.user = user;
-        return next();
-      }
 
-      // Try staff
-      const { data: staff } = await supabase
-        .from('staff')
-        .select('*')
-        .eq('id', decoded.id)
-        .single();
+    const { data: staff } = await supabase
+      .from('staff')
+      .select('*')
+      .eq('id', decoded.id)
+      .single();
 
-      if (staff) {
-        req.user = staff;
-        req.staff = staff;
-        return next();
-      }
-      
-      return res.status(401).json({ message: 'Not authorized, user not found' });
-    } catch (error) {
-      return res.status(401).json({ message: 'Not authorized, token failed' });
+    if (staff) {
+      req.user = staff;
+      req.staff = staff;
+      return next();
     }
-  }
 
-  return res.status(401).json({ message: 'Not authorized, no token' });
+    return res.status(401).json({ message: 'Not authorized, user not found' });
+  } catch {
+    return res.status(401).json({ message: 'Not authorized, token failed' });
+  }
 };
 
 const protectAnyUser = async (req, res, next) => {
-  let token;
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
-  } else if (req.query.token) {
-    token = req.query.token;
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({ message: 'Not authorized, no token' });
   }
 
-  if (token) {
-    if (token === 'hardcoded-superadmin-token') {
-      req.user = { id: 'super-admin-id', name: 'System Admin', email: 'lenchosolutions17@gmail.com', role: 'superadmin' };
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    const user = await resolveAdminByDecoded(decoded, 'id, name, email, phone, role, is_approved, school_id');
+    if (user) {
+      req.user = user;
       return next();
     }
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      
-      // Try admin first
-      const { data: user } = await supabase
-        .from('admins')
-        .select('id, name, email, phone, role, is_approved, school_id')
-        .eq('id', decoded.id)
-        .single();
-      
-      if (user) {
-        req.user = user;
-        return next();
-      }
 
-      // Try staff
-      const { data: staff } = await supabase
-        .from('staff')
-        .select('*')
-        .eq('id', decoded.id)
-        .single();
+    const { data: staff } = await supabase
+      .from('staff')
+      .select('*')
+      .eq('id', decoded.id)
+      .single();
 
-      if (staff) {
-        req.user = staff;
-        req.staff = staff;
-        return next();
-      }
-
-      // Try student
-      const { data: student } = await supabase
-        .from('students')
-        .select('*')
-        .eq('id', decoded.id)
-        .single();
-
-      if (student) {
-        req.user = student;
-        req.student = student;
-        return next();
-      }
-      
-      return res.status(401).json({ message: 'Not authorized, user not found' });
-    } catch (error) {
-      return res.status(401).json({ message: 'Not authorized, token failed' });
+    if (staff) {
+      req.user = staff;
+      req.staff = staff;
+      return next();
     }
-  }
 
-  return res.status(401).json({ message: 'Not authorized, no token' });
+    const { data: student } = await supabase
+      .from('students')
+      .select('*')
+      .eq('id', decoded.id)
+      .single();
+
+    if (student) {
+      req.user = student;
+      req.student = student;
+      return next();
+    }
+
+    return res.status(401).json({ message: 'Not authorized, user not found' });
+  } catch {
+    return res.status(401).json({ message: 'Not authorized, token failed' });
+  }
 };
 
 module.exports = { protect, optionalProtect, authorize, protectStaff, protectStudent, protectAnyStaff, protectAnyUser };

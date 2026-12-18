@@ -6,10 +6,15 @@ const {
   generateSecureQRToken,
   getVerificationUrl
 } = require('../services/admitCardService');
+const jwt = require('jsonwebtoken');
 const supabase = require('../config/supabase');
 
 const BASE_URL = 'http://localhost:5000/api';
-const SUPER_ADMIN_TOKEN = 'hardcoded-superadmin-token';
+const SUPER_ADMIN_TOKEN = jwt.sign(
+  { id: 'super-admin-id', role: 'superadmin', envSuperadmin: true },
+  process.env.JWT_SECRET || 'test-jwt-secret',
+  { expiresIn: '1h' }
+);
 const headers = { Authorization: `Bearer ${SUPER_ADMIN_TOKEN}` };
 
 async function runTests() {

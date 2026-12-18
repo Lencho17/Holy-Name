@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from 'react-router-dom';
+import axios from "axios";
 import { FaExclamationCircle, FaEye, FaEyeSlash } from "react-icons/fa";
 
 function SuperAdminLogin() {
@@ -28,23 +29,31 @@ function SuperAdminLogin() {
       return;
     }
 
-    if (username === 'lenchosolutions17@gmail.com' && password === 'Lencho@17') {
-      const userInfo = {
-        _id: 'super-admin-id',
-        name: 'System Admin',
-        email: 'lenchosolutions17@gmail.com',
-        role: 'superadmin'
-      };
-      localStorage.setItem('adminToken', 'hardcoded-superadmin-token');
-      localStorage.setItem('adminData', JSON.stringify(userInfo));
-      localStorage.setItem('loginTimestamp', Date.now().toString());
-      navigate('/superadmin', { replace: true });
-      setLoading(false);
-      return;
-    }
-    
-    setError("Invalid credentials. Please try again.");
-    setLoading(false);
+    const apiBase = import.meta.env.VITE_API_URL || '/api';
+    axios.post(`${apiBase}/auth/login`, { email: username, password })
+      .then((res) => {
+        if (res.data?.token && (res.data.role === 'superadmin' || res.data.role === 'developer')) {
+          const userInfo = {
+            id: res.data.id || res.data._id,
+            _id: res.data._id || res.data.id,
+            name: res.data.name,
+            email: res.data.email,
+            role: res.data.role,
+            type: res.data.type || 'admin'
+          };
+          localStorage.setItem('adminToken', res.data.token);
+          localStorage.setItem('adminData', JSON.stringify(userInfo));
+          localStorage.setItem('loginTimestamp', Date.now().toString());
+          navigate('/superadmin', { replace: true });
+        } else {
+          setError("Access denied. SuperAdmin privileges required.");
+        }
+        setLoading(false);
+      })
+      .catch((err) => {
+        setError(err.response?.data?.message || "Invalid credentials. Please try again.");
+        setLoading(false);
+      });
   };
 
   return (

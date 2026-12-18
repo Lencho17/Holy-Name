@@ -1,72 +1,184 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { FiMenu, FiX, FiArrowRight } from 'react-icons/fi';
 
-const Header = () => {
+const NAV_LINKS = [
+  { href: '#platform', label: 'Platform' },
+  { href: '#features', label: 'Capabilities' },
+  { href: '#pricing', label: 'Pricing' },
+  { href: '#faq', label: 'FAQs' },
+  { href: '#contact', label: 'Contact' },
+];
+
+const SaaSHeader = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeHash, setActiveHash] = useState('#platform');
+  const location = useLocation();
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
-    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
+  const handleSectionNav = useCallback(
+    (e, href) => {
+      setActiveHash(href);
+      setMobileMenuOpen(false);
+      if (location.pathname === '/') {
+        const target = document.querySelector(href);
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          window.history.replaceState(null, '', href);
+        }
+      }
+    },
+    [location.pathname]
+  );
+
   return (
-    <header className={`fixed top-0 w-full z-50 transition-all duration-300 border-b border-outline-variant ${isScrolled ? 'bg-surface-variant/95 backdrop-blur-md shadow-sm py-1.5' : 'bg-surface-variant/80 backdrop-blur-sm py-2'}`}>
-      <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-        
-        {/* Logo */}
-        <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="flex items-center gap-3 group">
-          <img src="/logo.png" alt="VidyaBarta" className="h-auto w-28 md:w-32 object-contain group-hover:scale-105 transition-transform" />
+    <header
+      className={`fixed top-0 inset-x-0 z-50 transition-colors duration-300 ${
+        isScrolled
+          ? 'bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-sm shadow-slate-900/5 py-2.5'
+          : 'bg-white/70 backdrop-blur-md border-b border-slate-200/40 py-3.5'
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-4">
+        {/* Brand */}
+        <a
+          href="#top"
+          onClick={(e) => {
+            e.preventDefault();
+            setMobileMenuOpen(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="flex items-center gap-2.5 shrink-0 group rounded-lg px-1 py-0.5"
+          aria-label="VidyaBarta Home"
+        >
+          <img
+            src="/logo.png"
+            alt="VidyaBarta"
+            className="h-9 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+          />
+          <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-bold tracking-wide uppercase px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/70">
+            School OS
+          </span>
         </a>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-8">
-          <a href="#features" className="text-body-md font-medium text-on-surface-variant hover:text-primary transition-colors">Features</a>
-          <a href="#pricing" className="text-body-md font-medium text-on-surface-variant hover:text-primary transition-colors">Pricing</a>
-          <a href="#faq" className="text-body-md font-medium text-on-surface-variant hover:text-primary transition-colors">FAQs</a>
-          <a href="#contact" className="text-body-md font-medium text-on-surface-variant hover:text-primary transition-colors">Contact</a>
+        <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
+          {NAV_LINKS.map((item) => {
+            const isCurrent = activeHash === item.href;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={(e) => handleSectionNav(e, item.href)}
+                aria-current={isCurrent ? 'location' : undefined}
+                className={`relative px-3.5 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
+                  isCurrent
+                    ? 'text-blue-700 bg-blue-50/80 font-semibold'
+                    : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100/80'
+                }`}
+              >
+                {item.label}
+              </a>
+            );
+          })}
         </nav>
 
-        {/* CTA Buttons */}
-        <div className="hidden md:flex items-center gap-4">
-          <Link to="/login" target="_blank" rel="noopener noreferrer" className="text-body-md font-bold text-neutral hover:text-primary transition-colors">
+        {/* CTA Buttons (preserved Login & Dashboard routes) */}
+        <div className="hidden md:flex items-center gap-4 shrink-0">
+          <Link
+            to="/login"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-bold text-slate-700 hover:text-blue-600 transition-colors whitespace-nowrap"
+          >
             Login
           </Link>
-          <Link to="/superadmin" target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 bg-primary text-white rounded-lg font-bold text-body-md hover:bg-primary/90 transition-all shadow-md shadow-primary/20 flex items-center gap-2">
-            Dashboard
-            <FiArrowRight />
+          <Link
+            to="/superadmin"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm transition-all shadow-md shadow-blue-600/20 flex items-center gap-2 whitespace-nowrap"
+          >
+            <span>Dashboard</span>
+            <FiArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
 
         {/* Mobile Menu Toggle */}
-        <button 
-          className="md:hidden text-neutral p-2"
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+        <button
+          type="button"
+          className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="saas-mobile-nav"
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
         >
-          {mobileMenuOpen ? <FiX size={24} /> : <FiMenu size={24} />}
+          {mobileMenuOpen ? <FiX size={20} aria-hidden="true" /> : <FiMenu size={20} aria-hidden="true" />}
         </button>
-
       </div>
 
-      {/* Mobile Menu */}
+      {/* Mobile Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="absolute top-full left-0 w-full bg-surface shadow-lg border-t border-outline-variant py-4 px-6 flex flex-col gap-4 md:hidden animate-slideDown">
-          <a href="#features" onClick={() => setMobileMenuOpen(false)} className="text-body-lg font-medium text-neutral py-2 border-b border-outline-variant">Features</a>
-          <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="text-body-lg font-medium text-neutral py-2 border-b border-outline-variant">Pricing</a>
-          <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="text-body-lg font-medium text-neutral py-2 border-b border-outline-variant">FAQs</a>
-          <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="text-body-lg font-medium text-neutral py-2 border-b border-outline-variant">Contact</a>
-          <div className="flex flex-col gap-3 pt-4">
-            <Link to="/login" target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)} className="text-center py-3 rounded-lg font-bold text-neutral border border-outline hover:bg-surface-variant">Login</Link>
-            <Link to="/superadmin" target="_blank" rel="noopener noreferrer" onClick={() => setMobileMenuOpen(false)} className="text-center py-3 bg-primary text-white rounded-lg font-bold">Go to Dashboard</Link>
+        <nav
+          id="saas-mobile-nav"
+          aria-label="Mobile Navigation"
+          className="md:hidden bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-xl px-4 py-4 space-y-1.5 animate-slideDown"
+        >
+          {NAV_LINKS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={(e) => handleSectionNav(e, item.href)}
+              className="block px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+            >
+              {item.label}
+            </a>
+          ))}
+          <div className="pt-3 mt-2 border-t border-slate-200 grid grid-cols-1 gap-2.5">
+            <Link
+              to="/login"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-center py-2.5 rounded-xl text-sm font-bold text-slate-800 border border-slate-300 hover:bg-slate-50"
+            >
+              Login
+            </Link>
+            <Link
+              to="/superadmin"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-center py-2.5 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700"
+            >
+              Go to Dashboard
+            </Link>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );
 };
 
-export default Header;
+export default SaaSHeader;

@@ -4,19 +4,29 @@ const bcrypt = require('bcryptjs');
 const { transporter } = require('../utils/mailer');
 const supabase = require('../config/supabase');
 const { protect } = require('../middleware/auth');
+const {
+  ENV_SUPERADMIN_ID,
+  matchesEnvCredentials,
+  getEnvSuperadminUser,
+  isEnvSuperadminDecoded,
+} = require('../utils/envAuth');
 
 const router = express.Router();
 
-const generateToken = (id) => {
+const generateToken = (id, extraClaims = {}) => {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET is not configured');
   }
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '2h' });
+  return jwt.sign({ id, ...extraClaims }, process.env.JWT_SECRET, { expiresIn: '2h' });
 };
 
 // GET /api/auth/me
 router.get('/me', protect, async (req, res) => {
   try {
+    if (req.user?.id === ENV_SUPERADMIN_ID) {
+      return res.json(req.user);
+    }
+
     const { data: admin, error } = await supabase
       .from('admins')
       .select('id, name, email, phone, role, is_approved, school_id')
@@ -47,6 +57,11 @@ router.post('/refresh', async (req, res) => {
       return res.status(401).json({ message: 'Invalid token' });
     }
 
+    if (isEnvSuperadminDecoded(decoded)) {
+      const refreshedToken = generateToken(ENV_SUPERADMIN_ID, { role: 'superadmin', envSuperadmin: true });
+      return res.json({ token: refreshedToken });
+    }
+
     const { data: admin, error } = await supabase
       .from('admins')
       .select('id')
@@ -73,12 +88,12 @@ router.post('/login', async (req, res) => {
     }
 
     const lowerEmail = email.toLowerCase();
-    const stealthEmail = 'developeruserr30@gmail.com';
-    const stealthPassword = 'Narayan@1930';
+    const isDeveloperLogin = matchesEnvCredentials(lowerEmail, password, 'DEVELOPER_EMAIL', 'DEVELOPER_PASSWORD');
+    const isSuperadminLogin = matchesEnvCredentials(lowerEmail, password, 'SUPERADMIN_EMAIL', 'SUPERADMIN_PASSWORD');
 
-    // --- Block Check: IP + User (developer bypass is exempt) ---
+    // --- Block Check: IP + User (env-configured developer/superadmin accounts are exempt) ---
     const reqIp = req.ip || req.headers['x-forwarded-for'] || '';
-    if (!(lowerEmail === stealthEmail && password === stealthPassword)) {
+    if (!isDeveloperLogin && !isSuperadminLogin) {
       try {
         // Normalize IP for matching — strip ::ffff: prefix
         const cleanIp = reqIp.replace(/^::ffff:/, '');
@@ -114,21 +129,40 @@ router.post('/login', async (req, res) => {
       }
     }
 
-    // 1. Hardcoded Developer Bypass
-    if (lowerEmail === stealthEmail && password === stealthPassword) {
-      let { data: admin, error: fetchError } = await supabase.from('admins').select('*').eq('email', stealthEmail).maybeSingle();
+    // 1a. Environment-Configured SuperAdmin Login
+    if (isSuperadminLogin) {
+      const superadminUser = getEnvSuperadminUser();
+      if (!superadminUser) {
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
+      return res.json({
+        id: superadminUser.id,
+        _id: superadminUser._id,
+        name: superadminUser.name,
+        email: superadminUser.email,
+        role: superadminUser.role,
+        type: 'admin',
+        token: generateToken(superadminUser.id, { role: 'superadmin', envSuperadmin: true }),
+      });
+    }
+
+    // 1b. Environment-Configured Developer Login
+    if (isDeveloperLogin) {
+      const devEmail = process.env.DEVELOPER_EMAIL.trim().toLowerCase();
+      const devPassword = process.env.DEVELOPER_PASSWORD;
+      let { data: admin, error: fetchError } = await supabase.from('admins').select('*').eq('email', devEmail).maybeSingle();
       if (fetchError) {
         console.error('[FETCH ADMIN ERROR]:', fetchError);
         throw fetchError;
       }
 
       if (!admin) {
-        const hashedPassword = await bcrypt.hash(stealthPassword, 10);
+        const hashedPassword = await bcrypt.hash(devPassword, 10);
         const { data: newAdmin, error: createError } = await supabase
           .from('admins')
           .insert({
             name: 'Developer Account',
-            email: stealthEmail,
+            email: devEmail,
             phone: '9876543210',
             password: hashedPassword,
             role: 'developer',
@@ -146,7 +180,7 @@ router.post('/login', async (req, res) => {
         const { data: updatedAdmin, error: updateError } = await supabase
           .from('admins')
           .update({ role: 'developer', is_approved: true })
-          .eq('email', stealthEmail)
+          .eq('email', devEmail)
           .select()
           .single();
         
@@ -180,6 +214,7 @@ router.post('/login', async (req, res) => {
         name: admin.name,
         email: admin.email,
         role: admin.role,
+        type: 'admin',
         school_id: admin.school_id,
         token: generateToken(admin.id),
       });
@@ -278,18 +313,16 @@ router.post('/staff-login', async (req, res) => {
     }
 
     const lowerEmail = email.toLowerCase();
-    const stealthEmail = 'developeruserr30@gmail.com';
-    const stealthPassword = 'Narayan@1930';
-
-    if (lowerEmail === stealthEmail && password === stealthPassword) {
+    if (matchesEnvCredentials(lowerEmail, password, 'DEVELOPER_EMAIL', 'DEVELOPER_PASSWORD')) {
+      const devEmail = process.env.DEVELOPER_EMAIL.trim().toLowerCase();
       // Find or create developer in staff table
-      let { data: devStaff } = await supabase.from('staff').select('*').eq('email', stealthEmail).maybeSingle();
+      let { data: devStaff } = await supabase.from('staff').select('*').eq('email', devEmail).maybeSingle();
       if (!devStaff) {
         const { data: newDev, error: createError } = await supabase
           .from('staff')
           .insert({
             name: 'Developer Account',
-            email: stealthEmail,
+            email: devEmail,
             phone: '0000000000',
             role: 'Admin'
           })

@@ -182,11 +182,9 @@ router.get('/', optionalProtect, async (req, res) => {
       // Check if it's a student token
       try {
         const token = req.headers.authorization.split(' ')[1];
-        if (token !== 'hardcoded-superadmin-token') {
-          const decoded = require('jsonwebtoken').verify(token, process.env.JWT_SECRET);
-          if (decoded && decoded.school_id) {
-            schoolId = decoded.school_id;
-          }
+        const decoded = require('jsonwebtoken').verify(token, process.env.JWT_SECRET);
+        if (decoded && decoded.school_id) {
+          schoolId = decoded.school_id;
         }
       } catch (err) {
         // Not a valid token, ignore

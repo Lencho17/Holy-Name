@@ -4,6 +4,14 @@ const multer = require('multer');
 const supabase = require('../config/supabase');
 const { protect } = require('../middleware/auth');
 const { calculateStudentFee } = require('../utils/feeCalculator');
+const { getEquivalentClasses, parseStudentClass } = require('../utils/classMapping');
+const {
+  listSchoolFines,
+  createStudentFines,
+  updateStudentFineStatus,
+  deleteStudentFine,
+  getUnpaidStudentFines,
+} = require('../utils/studentFinesStore');
 const { 
   parseBankStatementCsv, 
   matchTransactionsWithStatement, 
@@ -801,6 +809,17 @@ router.put('/transactions/:id/verify', protect, async (req, res) => {
       if (stu) {
         await supabase.from('students').update({ admission_fee_paid: true }).eq('id', stu.id);
       }
+    } else if (tx.fee_record_id && tx.fee_record_id.startsWith('QUARTER-') && tx.student_id) {
+      const paidQuarter = parseInt(tx.fee_record_id.replace('QUARTER-', ''), 10) || null;
+      const matchingFines = await getUnpaidStudentFines(supabase, tx.student_id, paidQuarter);
+      for (const fine of matchingFines) {
+        await updateStudentFineStatus(supabase, {
+          schoolId: tx.school_id,
+          id: fine.id,
+          status: 'Paid',
+          adminRemarks: `Settled with ${tx.fee_record_id} (Ref: ${tx.sbi_reference_id || tx.id})`,
+        }).catch(() => {});
+      }
     }
 
     res.json({ success: true, message: 'Transaction verified successfully', transaction: updated });
@@ -957,6 +976,143 @@ router.post('/verify-payment', async (req, res) => {
     res.json({ verified: true, status: mockStatusResponse.status });
   } catch (error) {
     res.status(500).json({ message: 'Verification failed', error: error.message });
+  }
+});
+
+const isSchoolFinanceAdmin = (req) =>
+  ['admin', 'principal', 'developer', 'school_admin', 'superadmin'].includes(req.user?.role?.toLowerCase());
+
+// @desc    Get individual late fees & disciplinary fines for the school
+// @route   GET /api/fees/fines
+// @access  Private (Admin)
+router.get('/fines', protect, async (req, res) => {
+  try {
+    if (!isSchoolFinanceAdmin(req)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+    const { status = 'all', student_id: studentId } = req.query;
+    const result = await listSchoolFines(supabase, req.user.school_id, { status, studentId });
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to load student fines', error: error.message });
+  }
+});
+
+// @desc    Issue late fee or disciplinary fine to a student or class
+// @route   POST /api/fees/fines
+// @access  Private (Admin)
+router.post('/fines', protect, async (req, res) => {
+  try {
+    if (!isSchoolFinanceAdmin(req)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+
+    const { student_id, student_ids, class_level, section, category, reason, amount, due_date, quarter } = req.body;
+    const schoolId = req.user.school_id;
+    let targetIds = [];
+
+    if (Array.isArray(student_ids) && student_ids.length > 0) {
+      targetIds = student_ids;
+    } else if (student_id) {
+      targetIds = [student_id];
+    } else if (class_level) {
+      let stuQuery = supabase
+        .from('students')
+        .select('id, grade, section, school_id')
+        .eq('enrollment_status', 'active');
+
+      if (schoolId) {
+        stuQuery = stuQuery.or(`school_id.eq.${schoolId},school_id.is.null`);
+      }
+
+      const { data: activeStudents, error: stuErr } = await stuQuery;
+      if (stuErr) throw stuErr;
+
+      const equivSet = new Set(getEquivalentClasses(class_level).map((c) => c.toUpperCase()));
+      const targetSec = section ? String(section).trim().toUpperCase() : '';
+
+      targetIds = (activeStudents || [])
+        .filter((stu) => {
+          const parsed = parseStudentClass(stu);
+          const classMatches = equivSet.has(String(parsed.classLevel || '').toUpperCase());
+          const sectionMatches = !targetSec || String(parsed.section || '').toUpperCase() === targetSec;
+          return classMatches && sectionMatches;
+        })
+        .map((stu) => stu.id);
+    }
+
+    if (targetIds.length === 0) {
+      return res.status(400).json({ message: 'No matching active students found for this fine' });
+    }
+
+    // Verify all requested student IDs belong to this school when targeting explicit IDs
+    let checkQuery = supabase.from('students').select('id').in('id', targetIds);
+    if (schoolId) {
+      checkQuery = checkQuery.or(`school_id.eq.${schoolId},school_id.is.null`);
+    }
+    const { data: validStudents, error: validErr } = await checkQuery;
+    if (validErr) throw validErr;
+
+    const authorizedIds = (validStudents || []).map((s) => s.id);
+    if (authorizedIds.length === 0) {
+      return res.status(404).json({ message: 'Target student(s) not found in this school' });
+    }
+
+    const created = await createStudentFines(supabase, {
+      schoolId,
+      studentIds: authorizedIds,
+      category,
+      reason,
+      amount,
+      dueDate: due_date,
+      quarter,
+      createdBy: req.user.email || req.user.name || req.user.id,
+    });
+
+    res.status(201).json({
+      message: `Issued fine to ${created.length} student${created.length === 1 ? '' : 's'}`,
+      fines: created,
+    });
+  } catch (error) {
+    res.status(error.status || 500).json({ message: error.message || 'Failed to create fine' });
+  }
+});
+
+// @desc    Update fine status (Paid / Waived / Unpaid)
+// @route   PATCH /api/fees/fines/:id
+// @access  Private (Admin)
+router.patch('/fines/:id', protect, async (req, res) => {
+  try {
+    if (!isSchoolFinanceAdmin(req)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+    const updated = await updateStudentFineStatus(supabase, {
+      schoolId: req.user.school_id,
+      id: req.params.id,
+      status: req.body.status,
+      adminRemarks: req.body.admin_remarks,
+    });
+    res.json({ message: `Fine marked as ${updated.status}`, fine: updated });
+  } catch (error) {
+    res.status(error.status || 500).json({ message: error.message || 'Failed to update fine' });
+  }
+});
+
+// @desc    Delete an erroneously issued fine
+// @route   DELETE /api/fees/fines/:id
+// @access  Private (Admin)
+router.delete('/fines/:id', protect, async (req, res) => {
+  try {
+    if (!isSchoolFinanceAdmin(req)) {
+      return res.status(403).json({ message: 'Forbidden' });
+    }
+    await deleteStudentFine(supabase, {
+      schoolId: req.user.school_id,
+      id: req.params.id,
+    });
+    res.json({ message: 'Fine deleted successfully' });
+  } catch (error) {
+    res.status(error.status || 500).json({ message: error.message || 'Failed to delete fine' });
   }
 });
 

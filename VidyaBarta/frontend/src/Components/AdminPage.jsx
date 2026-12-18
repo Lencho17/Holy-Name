@@ -40,6 +40,8 @@ const ClassSubjectTeacher = lazy(() => import('./ClassSubjectTeacher'));
 const ManageSchoolClasses = lazy(() => import('./ManageSchoolClasses'));
 const SystemLogs = lazy(() => import('./SystemLogs'));
 const OnlineUsersWidget = lazy(() => import('./OnlineUsersWidget'));
+const LateFeesAndFines = lazy(() => import('./LateFeesAndFines'));
+const BulkIDCardGenerator = lazy(() => import('./BulkIDCardGenerator'));
 
 const AdminSectionFallback = () => (
   <div className="flex items-center justify-center py-16 text-gray-500 gap-2.5">
@@ -9473,10 +9475,11 @@ function AdminPage() {
 
           {activeTab === 'fees' && <FeeManagement apiUrl={API_URL} token={localStorage.getItem('adminToken')} adminUser={adminUser} />}
           {activeTab === 'fines' && (
-             <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                <h2 className="text-2xl font-black text-gray-800 mb-2">Late Fees & Fines</h2>
-                <p className="text-gray-500 mb-6">Manage student late fees and disciplinary fines. (Feature implementation pending).</p>
-             </div>
+            <LateFeesAndFines
+              apiUrl={API_URL}
+              token={localStorage.getItem('adminToken')}
+              classes={(localSchoolClasses && localSchoolClasses.length > 0 ? localSchoolClasses : schoolClasses) || []}
+            />
           )}
           {activeTab === 'exams' && <ExamManagement apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
           {activeTab === 'admitCards' && <AdmitCardPanel apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
@@ -9545,10 +9548,13 @@ function AdminPage() {
             </div>
           )}
           {activeTab === 'idCardViewer' && (
-             <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                <h2 className="text-2xl font-black text-gray-800 mb-2">ID Cards Generator</h2>
-                <p className="text-gray-500 mb-6">Generate and download ID cards in bulk. (Feature implementation pending in later phases).</p>
-             </div>
+            <BulkIDCardGenerator
+              apiUrl={API_URL}
+              token={localStorage.getItem('adminToken')}
+              schoolProfile={schoolProfile}
+              classes={(localSchoolClasses && localSchoolClasses.length > 0 ? localSchoolClasses : schoolClasses) || []}
+              onPreviewStudent={(stu) => setViewingIdCardFor(stu)}
+            />
           )}
 
 

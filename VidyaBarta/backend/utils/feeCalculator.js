@@ -1,5 +1,6 @@
 const supabase = require('../config/supabase');
-const { getEquivalentClasses } = require('./classMapping');
+const { getEquivalentClasses, parseStudentClass } = require('./classMapping');
+const { getUnpaidStudentFines } = require('./studentFinesStore');
 
 /**
  * Calculates the fee for a student for a specific semester or quarter.
@@ -34,15 +35,13 @@ async function calculateStudentFee(studentId, quarter = 1, isNewAdmission = fals
 
     const schoolId = school?.id || student.school_id || 'b0fbd2ff-17c1-4b04-8a0d-0167cce6020a';
     student.schools = school || { platform_fee: 0, transaction_fee: 0 };
-    let classLevel = student.grade; // grade is typically the class level e.g., '11', '9', 'IV'
-    
-    if (classLevel && classLevel.includes(' ') && !classLevel.includes('-')) {
-      classLevel = classLevel.split(' ')[0];
-    }
+    const parsedClass = parseStudentClass(student);
+    let classLevel = parsedClass.classLevel;
+    const bareGrade = classLevel.replace(/^(?:Class|Grade|Std|Standard)\s+/i, '').trim().toUpperCase();
 
-    if (['11', '12', 'XI', 'XII'].includes(classLevel) && student.stream) {
+    if (['11', '12', 'XI', 'XII'].includes(bareGrade) && student.stream) {
       const streamCapitalized = student.stream.charAt(0).toUpperCase() + student.stream.slice(1).toLowerCase();
-      classLevel = `${classLevel} - ${streamCapitalized}`;
+      classLevel = `${bareGrade} - ${streamCapitalized}`;
     }
 
     // 2. Fetch fee structure for this class using equivalent classes
@@ -54,16 +53,19 @@ async function calculateStudentFee(studentId, quarter = 1, isNewAdmission = fals
       .in('class_level', equivClasses);
 
     const feeStructure = feeStructures && feeStructures.length > 0 ? feeStructures[0] : null;
+    const unpaidFines = await getUnpaidStudentFines(supabase, studentId, quarter);
 
     if (feeStructError || !feeStructure) {
-      // Return 0 if no fee structure is defined for this class
-      return { total: 0, breakdown: {}, error: 'No fee structure defined for this class' };
+      if (unpaidFines.length === 0) {
+        // Return 0 if no fee structure or individual fine is defined
+        return { total: 0, breakdown: {}, error: 'No fee structure defined for this class' };
+      }
     }
 
     let total = 0;
     const breakdown = {};
     const semKey = String(quarter || 1);
-    const semFees = feeStructure.subject_fees?.semester_fees;
+    const semFees = feeStructure?.subject_fees?.semester_fees;
     const currentSem = (semFees && semFees[semKey]) ? semFees[semKey] : (semFees && semFees['1'] ? semFees['1'] : null);
 
     if (currentSem) {
@@ -147,7 +149,7 @@ async function calculateStudentFee(studentId, quarter = 1, isNewAdmission = fals
         breakdown[desc] = otherFees;
         total += otherFees;
       }
-    } else {
+    } else if (feeStructure) {
       // Legacy fallback
       const tuitionFee = parseFloat(feeStructure.base_tuition_fee || 0);
       if (tuitionFee > 0) {
@@ -166,9 +168,9 @@ async function calculateStudentFee(studentId, quarter = 1, isNewAdmission = fals
     }
 
     // Apply Dynamic Subject Fees
-    const subjectFees = (feeStructure.subject_fees && feeStructure.subject_fees.subjects) 
+    const subjectFees = (feeStructure?.subject_fees && feeStructure.subject_fees.subjects) 
       ? feeStructure.subject_fees.subjects 
-      : (feeStructure.subject_fees || {});
+      : (feeStructure?.subject_fees || {});
 
     const mil = student.mil_subject ? student.mil_subject.toUpperCase() : null;
     const elective = student.elective_subject ? student.elective_subject.toUpperCase() : null;
@@ -203,9 +205,21 @@ async function calculateStudentFee(studentId, quarter = 1, isNewAdmission = fals
       }
     });
 
+    // Apply Individual Unpaid Student Fines (Late Fees / Disciplinary / Library)
+    unpaidFines.forEach((fine, idx) => {
+      const fineAmount = parseFloat(fine.amount || 0);
+      if (fineAmount > 0) {
+        const baseLabel = `${fine.category || 'Fine'}: ${fine.reason || 'Late Charge'}`;
+        const key = breakdown[baseLabel] !== undefined ? `${baseLabel} (#${idx + 1})` : baseLabel;
+        breakdown[key] = fineAmount;
+        total += fineAmount;
+      }
+    });
+
     return { 
       total, 
       breakdown, 
+      individualFines: unpaidFines,
       platformFeePct: student.schools.platform_fee || 0,
       transactionFeePct: student.schools.transaction_fee || 0
     };

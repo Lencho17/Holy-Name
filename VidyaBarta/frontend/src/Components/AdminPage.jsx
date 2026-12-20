@@ -9960,4 +9960,3020 @@ function AdminPage() {
                 isOpen={showAddStudentModal}
                 onClose={() => setShowAddStudentModal(false)}
                 formData={newStudentForm}
-... [truncated for diff preview]
+                setFormData={setNewStudentForm}
+                onSubmit={handleAddStudentManual}
+                isSaving={isAddingStudent}
+                apiUrl={API_URL}
+                activeClassList={activeClassList}
+                resolveSectionsForClass={resolveSectionsForClass}
+                formatClassDisplay={formatClassGradeDisplay}
+              />
+
+              {/* Global Search Modal */}
+              {showGlobalSearchModal && (
+                <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+                  <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+                    <div className="flex justify-between items-center mb-6">
+                      <h3 className="text-xl font-black text-gray-800 flex items-center gap-2"><FaSearch className="text-indigo-600" /> Global Student Search</h3>
+                      <button onClick={() => { setShowGlobalSearchModal(false); setGlobalSearchResults([]); }} className="text-gray-400 hover:text-gray-600">
+                        <FaTimes className="text-xl" />
+                      </button>
+                    </div>
+                    
+                    <form onSubmit={handleGlobalSearch} className="mb-6">
+                      <div className="flex gap-2">
+                        <input 
+                          type="text" 
+                          value={globalSearchQuery}
+                          onChange={(e) => setGlobalSearchQuery(e.target.value)}
+                          placeholder="Search by PEN Number or Aadhaar..."
+                          className="flex-1 p-3 border border-gray-300 rounded-xl"
+                        />
+                        <button 
+                          type="submit" 
+                          disabled={isSearchingGlobal}
+                          className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 disabled:opacity-50"
+                        >
+                          {isSearchingGlobal ? 'Searching...' : 'Search'}
+                        </button>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-2">Only students who have been marked as 'Dropboxed' by their previous school will appear in global search.</p>
+                    </form>
+
+                    {globalSearchResults.length > 0 ? (
+                      <div className="border border-gray-200 rounded-xl overflow-hidden">
+                        <table className="w-full text-left">
+                          <thead className="bg-gray-50">
+                            <tr>
+                              <th className="p-3">Name</th>
+                              <th className="p-3">PEN Number</th>
+                              <th className="p-3">DOB</th>
+                              <th className="p-3">Parents</th>
+                              <th className="p-3">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {globalSearchResults.map(s => (
+                              <tr key={s.id}>
+                                <td className="p-3 font-bold text-gray-800">{s.student_name}</td>
+                                <td className="p-3 text-sm text-gray-600 font-mono">{s.pen_number || 'N/A'}</td>
+                                <td className="p-3 text-sm text-gray-600">{s.date_of_birth || 'N/A'}</td>
+                                <td className="p-3 text-sm text-gray-600">
+                                  {s.father_name && <div>F: {s.father_name}</div>}
+                                  {s.mother_name && <div>M: {s.mother_name}</div>}
+                                </td>
+                                <td className="p-3">
+                                  <button 
+                                    onClick={() => handleImportStudent(s.id)}
+                                    disabled={isImportingStudent}
+                                    className="bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-emerald-600 transition-colors disabled:opacity-50"
+                                  >
+                                    Import Student
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      globalSearchQuery && !isSearchingGlobal && (
+                        <div className="text-center py-8 bg-gray-50 rounded-xl text-gray-500">
+                          No dropboxed students found with this PEN.
+                        </div>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {studentDirectoryViewMode === 'importModule' ? (
+                <StudentImportModulePanel
+                  apiUrl={API_URL}
+                  activeClassList={activeClassList}
+                  resolveSectionsForClass={resolveSectionsForClass}
+                  formatClassDisplay={formatClassGradeDisplay}
+                  schoolName={schoolProfile?.name || ''}
+                  onStudentImported={() => fetchStudents()}
+                  onOpenSendToDropbox={() => setStudentDirectoryViewMode('sendToDropbox')}
+                />
+              ) : studentDirectoryViewMode === 'sendToDropbox' ? (
+                <SendToDropboxPanel
+                  apiUrl={API_URL}
+                  activeClassList={activeClassList}
+                  formatClassDisplay={formatClassGradeDisplay}
+                  schoolName={schoolProfile?.name || ''}
+                  onDropboxSuccess={() => fetchStudents()}
+                />
+              ) : studentDirectoryViewMode === 'inactivate' ? (
+                <InactivateStudentPanel
+                  apiUrl={API_URL}
+                  activeClassList={activeClassList}
+                  resolveSectionsForClass={resolveSectionsForClass}
+                  formatClassDisplay={formatClassGradeDisplay}
+                  schoolName={schoolProfile?.name || ''}
+                  onInactivateSuccess={() => fetchStudents()}
+                  onBack={() => setStudentDirectoryViewMode('summary')}
+                />
+              ) : studentDirectoryViewMode === 'duplicates' ? (
+                <DuplicateStudentsPanel
+                  apiUrl={API_URL}
+                  formatClassDisplay={formatClassGradeDisplay}
+                  onDuplicateResolved={() => fetchStudents()}
+                  onBack={() => setStudentDirectoryViewMode('summary')}
+                />
+              ) : studentDirectoryViewMode === 'updateName' ? (
+                <StudentNameUpdatePanel
+                  apiUrl={API_URL}
+                  fallbackSchoolName={schoolProfile?.name || ''}
+                  adminRole={adminUser?.role}
+                  formatClassDisplay={formatClassGradeDisplay}
+                  onStudentUpdated={() => fetchStudents()}
+                />
+              ) : students.length === 0 && !serverStudentStats ? (
+                <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                  <FaUsers className="mx-auto text-gray-300 text-4xl mb-3" />
+                  <p className="text-gray-500">No students found matching the current filters.</p>
+                </div>
+              ) : (
+                <div className="space-y-8">
+                  {(() => {
+                    const normClassStr = (val) => {
+                      if (!val) return '';
+                      const clean = String(val).replace(/^(?:Class|Grade|Std|Standard)\s*/i, '').trim().toUpperCase();
+                      const romanMap = {
+                        '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V',
+                        '6': 'VI', '7': 'VII', '8': 'VIII', '9': 'IX', '10': 'X',
+                        '11': 'XI', '12': 'XII'
+                      };
+                      return romanMap[clean] || clean;
+                    };
+
+                    // Summary stats table
+                    const initialClassOrder = (activeClassList && activeClassList.length > 0)
+                      ? activeClassList.map(c => c.name)
+                      : (globalClasses?.map(c => c.name) || DEFAULT_SCHOOL_CLASSES);
+                    const classOrder = [...initialClassOrder];
+
+                    let stats;
+                    if (serverStudentStats) {
+                      stats = JSON.parse(JSON.stringify(serverStudentStats));
+                      Object.keys(stats.classes || {}).forEach(c => {
+                        const exists = classOrder.find(existing => normClassStr(existing) === normClassStr(c));
+                        if (!exists) {
+                          classOrder.push(c);
+                        }
+                      });
+                    } else {
+                      stats = { total: 0, boys: 0, girls: 0, transgender: 0, incomplete: 0, classes: {} };
+                    }
+                    
+                    classOrder.forEach(c => {
+                      if (!stats.classes[c]) {
+                        stats.classes[c] = { boys: 0, girls: 0, transgender: 0, total: 0, incomplete: 0, sections: {} };
+                      }
+                    });
+
+                    if (!serverStudentStats) {
+                      students.forEach(student => {
+                        stats.total++;
+                        const gender = (student.gender || '').toLowerCase();
+                        const studentClass = (student.grade || '').trim();
+                        const studentSec = (student.section || 'A').trim().toUpperCase() || 'A';
+                        
+                        let isBoy = gender === 'male' || gender === 'boy';
+                        let isGirl = gender === 'female' || gender === 'girl';
+                        let isTrans = gender === 'transgender';
+                        let isIncomplete = !student.penNumber || !student.aadhaarNumber || student.isCompleted === false || !student.fatherName;
+
+                        if (isBoy) stats.boys++;
+                        if (isGirl) stats.girls++;
+                        if (isTrans) stats.transgender++;
+
+                        let targetClassKey = classOrder.find(c => normClassStr(c) === normClassStr(studentClass));
+                        if (!targetClassKey) {
+                          targetClassKey = studentClass;
+                          classOrder.push(studentClass);
+                        }
+
+                        if (!stats.classes[targetClassKey]) {
+                          stats.classes[targetClassKey] = { boys: 0, girls: 0, transgender: 0, total: 0, incomplete: 0, sections: {} };
+                        }
+                        if (!stats.classes[targetClassKey].sections[studentSec]) {
+                          stats.classes[targetClassKey].sections[studentSec] = { boys: 0, girls: 0, transgender: 0, total: 0, incomplete: 0 };
+                        }
+
+                        stats.classes[targetClassKey].total++;
+                        stats.classes[targetClassKey].sections[studentSec].total++;
+                        if (isBoy) {
+                          stats.classes[targetClassKey].boys++;
+                          stats.classes[targetClassKey].sections[studentSec].boys++;
+                        }
+                        if (isGirl) {
+                          stats.classes[targetClassKey].girls++;
+                          stats.classes[targetClassKey].sections[studentSec].girls++;
+                        }
+                        if (isTrans) {
+                          stats.classes[targetClassKey].transgender++;
+                          stats.classes[targetClassKey].sections[studentSec].transgender++;
+                        }
+                        if (isIncomplete) {
+                          stats.classes[targetClassKey].incomplete = (stats.classes[targetClassKey].incomplete || 0) + 1;
+                          stats.classes[targetClassKey].sections[studentSec].incomplete = (stats.classes[targetClassKey].sections[studentSec].incomplete || 0) + 1;
+                        }
+                      });
+                    }
+
+                    const getClassSubjectCount = (className) => {
+                      const norm = String(className).replace(/^Class\s*/i, '').trim().toLowerCase();
+                      const clsConfig = (classSubjects || []).find(c => {
+                        const cNorm = String(c.class_level || '').replace(/^Class\s*/i, '').trim().toLowerCase();
+                        return cNorm === norm;
+                      });
+
+                      if (clsConfig) {
+                        let count = 0;
+                        (clsConfig.core_subjects || []).forEach(sub => {
+                          if (sub.is_divided && Array.isArray(sub.parts) && sub.parts.length > 0) {
+                            count += sub.parts.length;
+                          } else {
+                            count += 1;
+                          }
+                        });
+                        (clsConfig.elective_groups || []).forEach(grp => {
+                          (grp.subjects || []).forEach(sub => {
+                            if (sub.is_divided && Array.isArray(sub.parts) && sub.parts.length > 0) {
+                              count += sub.parts.length;
+                            } else {
+                              count += 1;
+                            }
+                          });
+                        });
+                        if (count > 0) return count;
+                      }
+
+                      const classAssns = (classAssignments || []).filter(a => {
+                        const aNorm = String(a.class_name || '').replace(/^Class\s*/i, '').trim().toLowerCase();
+                        return aNorm === norm;
+                      });
+                      if (classAssns.length > 0) {
+                        const distinctSubs = new Set();
+                        classAssns.forEach(a => {
+                          (a.subject_teachers || []).forEach(st => {
+                            if (st.subject) distinctSubs.add(st.subject.trim().toLowerCase());
+                          });
+                        });
+                        if (distinctSubs.size > 0) return distinctSubs.size;
+                      }
+
+                      return 0;
+                    };
+
+                    const getClassTeacherName = (className, section = null) => {
+                      const normClass = String(className).replace(/^Class\s*/i, '').trim().toLowerCase();
+                      if (section) {
+                        const normSec = String(section).trim().toLowerCase();
+                        const match = (classAssignments || []).find(a => {
+                          const aClass = String(a.class_name || '').replace(/^Class\s*/i, '').trim().toLowerCase();
+                          const aSec = String(a.section || 'A').trim().toLowerCase();
+                          return aClass === normClass && aSec === normSec;
+                        });
+                        return match?.class_teacher?.name || (match?.class_teacher_id ? 'Assigned' : 'Not Assigned');
+                      }
+
+                      const matches = (classAssignments || []).filter(a => {
+                        const aClass = String(a.class_name || '').replace(/^Class\s*/i, '').trim().toLowerCase();
+                        return aClass === normClass && (a.class_teacher?.name || a.class_teacher_id);
+                      });
+
+                      if (matches.length === 0) return 'Not Assigned';
+                      const teacherNames = Array.from(new Set(matches.map(m => m.class_teacher?.name).filter(Boolean)));
+                      if (teacherNames.length === 1) return teacherNames[0];
+                      if (teacherNames.length > 1) {
+                        return matches.map(m => `Sec ${m.section || 'A'}: ${m.class_teacher?.name || 'Assigned'}`).join(', ');
+                      }
+                      return 'Assigned';
+                    };
+
+                    const formatClassGradeDisplay = (className) => {
+                      if (!className) return '';
+                      const clean = String(className).replace(/^Class\s*/i, '').trim();
+                      const romanMap = {
+                        '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V',
+                        '6': 'VI', '7': 'VII', '8': 'VIII', '9': 'IX', '10': 'X',
+                        '11': 'XI', '12': 'XII'
+                      };
+                      return romanMap[clean] || clean;
+                    };
+
+                    const getClassSections = (className, classData) => {
+                      const norm = normClassStr(className);
+
+                      // Look up class configuration created by admin
+                      const schoolCls = (localSchoolClasses && localSchoolClasses.length > 0 ? localSchoolClasses : (schoolClasses || []))
+                        .find(c => normClassStr(c.class_level || c.name) === norm);
+
+                      let adminSections = [];
+                      if (schoolCls) {
+                        if (Array.isArray(schoolCls.sections_data) && schoolCls.sections_data.length > 0) {
+                          adminSections = schoolCls.sections_data
+                            .map(s => (typeof s === 'string' ? s : s.name))
+                            .filter(Boolean);
+                        } else if (schoolCls.sections) {
+                          adminSections = Array.isArray(schoolCls.sections)
+                            ? schoolCls.sections
+                            : String(schoolCls.sections).split(',').map(s => s.trim()).filter(Boolean);
+                        }
+                      }
+
+                      // Check activeClassList fallback
+                      if (!adminSections || adminSections.length === 0) {
+                        const configured = (activeClassList || []).find(c => normClassStr(c.name) === norm);
+                        if (configured && Array.isArray(configured.sections) && configured.sections.length > 0) {
+                          adminSections = configured.sections;
+                        }
+                      }
+
+                      // If admin created specific sections, ONLY show those sections and no extra sections!
+                      if (adminSections && adminSections.length > 0) {
+                        return Array.from(new Set(adminSections)).sort();
+                      }
+
+                      // If no admin configuration exists, fallback to data or default 'A'
+                      const inData = Object.keys(classData?.sections || {});
+                      if (inData.length > 0) {
+                        return Array.from(new Set(inData)).sort();
+                      }
+
+                      return ['A'];
+                    };
+
+                    const getSectionDisplayName = (className, sec) => {
+                      const normClass = normClassStr(className);
+                      const clsObj = (localSchoolClasses || schoolClasses || []).find(c => 
+                        normClassStr(c.class_level || c.name) === normClass
+                      );
+                      if (clsObj && Array.isArray(clsObj.sections_data)) {
+                        const secObj = clsObj.sections_data.find(s => 
+                          (typeof s === 'object' && ((s.name || '').toUpperCase() === String(sec).toUpperCase() || s.id === sec))
+                        );
+                        if (secObj && secObj.alias) {
+                          return `${secObj.name} (${secObj.alias})`;
+                        }
+                      }
+                      return sec;
+                    };
+
+                    const handleOpenAddStudentForSection = (className, sec) => {
+                      const cleanSec = String(sec || 'A').replace(/\s*\(.*\)/, '').trim();
+                      setNewStudentForm(createInitialStudentForm({
+                        classLevel: className,
+                        section: cleanSec,
+                      }));
+                      setShowAddStudentModal(true);
+                    };
+
+                    const toggleExpandClass = (className) => {
+                      setExpandedClasses(prev => ({
+                        ...prev,
+                        [className]: !prev[className]
+                      }));
+                    };
+
+                    const isAnyExpanded = classOrder.some(c => expandedClasses[c]);
+                    const toggleAllClasses = () => {
+                      if (isAnyExpanded) {
+                        setExpandedClasses({});
+                      } else {
+                        const allExp = {};
+                        classOrder.forEach(c => { allExp[c] = true; });
+                        setExpandedClasses(allExp);
+                      }
+                    };
+
+                    // Summary / Class Student List branches
+                    if (studentDirectoryViewMode === 'classList') {
+                      const activeGrade = selectedClassListGrade || (classOrder.length > 0 ? classOrder[0] : 'I');
+                      const availableSections = getClassSections(activeGrade, stats.classes[activeGrade] || {});
+                      const activeSection = selectedClassListSection && availableSections.includes(selectedClassListSection)
+                        ? selectedClassListSection
+                        : (availableSections[0] || 'A');
+
+                      const normTargetGrade = normClassStr(activeGrade);
+                      const normTargetSec = String(activeSection).trim().toUpperCase();
+                      const q = (classListSearchQuery || '').toLowerCase().trim();
+
+                      const targetStudents = (students || []).filter(s => {
+                        const sGrade = normClassStr(s.grade);
+                        const sSec = String(s.section || 'A').trim().toUpperCase();
+                        if (sGrade !== normTargetGrade || sSec !== normTargetSec) return false;
+                        if (q) {
+                          const name = (s.studentName || s.student_name || '').toLowerCase();
+                          const pen = (s.penNumber || s.pen_number || '').toLowerCase();
+                          const adm = (s.admissionId || s.admission_id || '').toLowerCase();
+                          return name.includes(q) || pen.includes(q) || adm.includes(q);
+                        }
+                        return true;
+                      });
+
+                      return (
+                        <div className="space-y-4 animate-fadeIn">
+                          {/* Top Controls matching exact screenshot: Class : [ II v ]  Section : [ A v ] */}
+                          <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+                            <div className="flex flex-wrap items-center gap-4 sm:gap-8">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-gray-800 text-sm">Class :</span>
+                                <select
+                                  value={activeGrade}
+                                  onChange={(e) => {
+                                    const newGrade = e.target.value;
+                                    setSelectedClassListGrade(newGrade);
+                                    const secs = getClassSections(newGrade, stats.classes[newGrade] || {});
+                                    if (!secs.includes(activeSection)) {
+                                      setSelectedClassListSection(secs[0] || 'A');
+                                    }
+                                  }}
+                                  className="border border-gray-300 rounded-md px-3.5 py-1.5 text-sm font-semibold text-gray-800 bg-white shadow-2xs outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer min-w-[90px]"
+                                >
+                                  {classOrder.map(c => (
+                                    <option key={c} value={c}>{formatClassGradeDisplay(c)}</option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-gray-800 text-sm">Section :</span>
+                                <select
+                                  value={activeSection}
+                                  onChange={(e) => setSelectedClassListSection(e.target.value)}
+                                  className="border border-gray-300 rounded-md px-3.5 py-1.5 text-sm font-semibold text-gray-800 bg-white shadow-2xs outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer min-w-[80px]"
+                                >
+                                  {availableSections.map(s => (
+                                    <option key={s} value={s}>{s}</option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <span className="text-xs text-gray-500 font-semibold hidden md:inline">
+                                Total Students: <strong className="text-gray-900">{targetStudents.length}</strong>
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <div className="relative">
+                                <FaSearch className="absolute left-3 top-2.5 text-gray-400 text-xs" />
+                                <input
+                                  type="text"
+                                  placeholder="Search name, PEN..."
+                                  value={classListSearchQuery}
+                                  onChange={(e) => setClassListSearchQuery(e.target.value)}
+                                  className="pl-8 pr-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white w-40 sm:w-52 outline-none focus:ring-2 focus:ring-blue-500"
+                                />
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => setStudentDirectoryViewMode('summary')}
+                                className="px-3 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-bold rounded-md transition-colors border border-gray-300 cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                              >
+                                <span>← Back to Summary</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAddStudentForSection(activeGrade, activeSection)}
+                                className="px-3.5 py-1.5 bg-[#26497F] hover:bg-[#1C3863] text-white text-xs font-semibold rounded-[4px] transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                              >
+                                <FaPlus className="text-[10px]" /> Add Student
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleExportSectionStudents(targetStudents, activeGrade, activeSection)}
+                                className="px-3 py-1.5 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-[4px] transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                              >
+                                <FaDownload className="text-[10px]" /> Export
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Table matching exact reference screenshot (media_1793121340469.png) */}
+                          <div className="overflow-x-auto border border-gray-300 bg-white shadow-2xs rounded-sm">
+                            <table className="w-full text-left border-collapse">
+                              <thead className="bg-[#E9ECEF] text-[#1E3A5F] border-b border-gray-300">
+                                <tr className="text-xs font-bold divide-x divide-gray-300">
+                                  <th className="py-3.5 px-4 text-left font-bold text-[#1E3A5F] w-36">
+                                    Class/Grade
+                                  </th>
+                                  <th className="py-3.5 px-4 text-left w-48">
+                                    <div className="font-bold text-[#1E3A5F]">PEN</div>
+                                    <div className="text-[10px] text-gray-500 font-normal mt-0.5">
+                                      (Permanent Education Number)
+                                    </div>
+                                  </th>
+                                  <th className="py-3.5 px-4 text-left">
+                                    <div className="font-bold text-[#1E3A5F]">Student's Name</div>
+                                    <div className="text-[10px] text-gray-500 font-normal mt-0.5">
+                                      (as Per School record/School Admission Register)
+                                    </div>
+                                  </th>
+                                  <th className="py-3.5 px-4 text-left w-36">
+                                    <div className="font-bold text-[#1E4273]">Gender</div>
+                                    <div className="text-[10px] text-gray-500 font-normal mt-0.5">
+                                      (as Per School record/School Admission Register)
+                                    </div>
+                                  </th>
+                                  <th className="py-3.5 px-4 text-left w-44">
+                                    <div className="font-bold text-[#1E4273]">Date of Birth</div>
+                                    <div className="text-[10px] text-gray-500 font-normal mt-0.5">
+                                      (as Per School record/School Admission Register)<br />(DD/MM/YYYY)
+                                    </div>
+                                  </th>
+                                  <th className="py-3.5 px-4 text-center w-36">
+                                    <div className="font-bold text-[#1E3A5F]">Entry Status</div>
+                                  </th>
+                                  <th className="py-3.5 px-4 text-center w-32">
+                                    <div className="font-bold text-[#1E3A5F]">Action</div>
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-200">
+                                {targetStudents.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={7} className="py-16 text-center text-gray-500">
+                                      <FaUsers className="mx-auto text-gray-300 text-4xl mb-3" />
+                                      <p className="font-bold text-base text-gray-800">
+                                        No students found in Class {formatClassGradeDisplay(activeGrade)} Section {activeSection}
+                                      </p>
+                                      <p className="text-xs text-gray-400 mt-1">
+                                        {classListSearchQuery
+                                          ? 'No students matched your search query in this section.'
+                                          : 'Click the button below to add students to this section.'}
+                                      </p>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenAddStudentForSection(activeGrade, activeSection)}
+                                        className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer inline-flex items-center gap-1.5"
+                                      >
+                                        <FaPlus /> Add Student to Class {formatClassGradeDisplay(activeGrade)} Section {activeSection}
+                                      </button>
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  targetStudents.map((student, idx) => {
+                                    const sId = student._id || student.id;
+                                    const isIncomplete = !student.penNumber || !student.aadhaarNumber || student.isCompleted === false || !student.fatherName;
+
+                                    return (
+                                      <tr key={sId} className="hover:bg-gray-50/70 transition-colors border-b border-gray-200 divide-x divide-gray-300">
+                                        {/* Class/Grade */}
+                                        <td className="py-4 px-4 text-xs text-gray-600">
+                                          <div className="leading-tight">
+                                            Class - <strong className="text-gray-900 font-bold">{formatClassGradeDisplay(student.grade || activeGrade)}</strong>
+                                          </div>
+                                          <div className="mt-1 leading-tight">
+                                            Section - <strong className="text-gray-900 font-bold">{student.section || activeSection || 'A'}</strong>
+                                          </div>
+                                        </td>
+
+                                        {/* PEN */}
+                                        <td className="py-4 px-4 font-bold text-gray-900 text-sm font-mono tracking-tight">
+                                          {student.penNumber || student.pen_number || 'N/A'}
+                                        </td>
+
+                                        {/* Student's Name with green checkmark */}
+                                        <td className="py-4 px-4">
+                                          <div className="flex items-center gap-1.5 font-bold text-gray-900 text-sm uppercase">
+                                            <span>{student.studentName || student.student_name}</span>
+                                            <FaCheckCircle className="text-emerald-500 text-base flex-shrink-0" title="Verified Name Record" />
+                                          </div>
+                                          {student.admissionId && (
+                                            <div className="text-[11px] text-gray-400 font-normal mt-0.5">
+                                              Adm ID: {student.admissionId}
+                                            </div>
+                                          )}
+                                        </td>
+
+                                        {/* Gender */}
+                                        <td className="py-4 px-4 text-sm text-gray-700 capitalize">
+                                          {student.gender || 'N/A'}
+                                        </td>
+
+                                        {/* Date of Birth (DD/MM/YYYY) */}
+                                        <td className="py-4 px-4 text-sm text-gray-700">
+                                          {formatDateDDMMYYYY(student.dateOfBirth || student.date_of_birth)}
+                                        </td>
+
+                                        {/* Entry Status */}
+                                        <td className="py-4 px-4 text-center">
+                                          {isIncomplete ? (
+                                            <span 
+                                              onClick={() => setViewingProfileFor(student)}
+                                              className="inline-block px-3 py-1 bg-[#FFF9E6] text-[#B45309] border border-[#FDE047] rounded-[4px] text-xs font-bold tracking-wide shadow-2xs cursor-pointer hover:bg-amber-100 transition-colors"
+                                              title="Click to view and complete profile"
+                                            >
+                                              In-Progress
+                                            </span>
+                                          ) : (
+                                            <span 
+                                              onClick={() => setViewingProfileFor(student)}
+                                              className="inline-block px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-[4px] text-xs font-bold tracking-wide shadow-2xs cursor-pointer hover:bg-emerald-100 transition-colors"
+                                              title="Profile Completed"
+                                            >
+                                              Completed
+                                            </span>
+                                          )}
+                                        </td>
+
+                                        {/* Action */}
+                                        <td className="py-4 px-4 text-center">
+                                          <div className="flex items-center justify-center gap-1.5">
+                                            <button
+                                              type="button"
+                                              onClick={() => setViewingProfileFor(student)}
+                                              className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors cursor-pointer"
+                                              title="View Student Profile (GP/EP/SF)"
+                                            >
+                                              <FaUser size={14} />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => setViewingIdCardFor(student)}
+                                              className="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded transition-colors cursor-pointer"
+                                              title="View Student ID Card"
+                                            >
+                                              <FaIdBadge size={14} />
+                                            </button>
+                                            <select
+                                              value={student.enrollment_status || student.enrollmentStatus || 'active'}
+                                              onChange={(e) => handleUpdateStudentStatus(sId, e.target.value)}
+                                              className="text-[11px] border border-gray-300 rounded px-1.5 py-1 font-medium bg-white outline-none cursor-pointer"
+                                              title="Change Enrollment Status"
+                                            >
+                                              <option value="active">Active</option>
+                                              <option value="not_progressed">Not Progressed</option>
+                                              <option value="dropbox">Dropbox</option>
+                                              <option value="prev_session">Prev Session</option>
+                                            </select>
+                                            <button
+                                              type="button"
+                                              onClick={() => setStudentToDelete(student)}
+                                              className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                                              title="Delete Student"
+                                            >
+                                              <FaTrash size={12} />
+                                            </button>
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div className="space-y-4">
+                        <div className="flex flex-wrap items-center gap-6 bg-white p-4 border-b border-gray-100">
+                          <div className="flex items-center gap-2 font-bold text-blue-700">
+                            <FaEdit className="text-gray-700" /> Total Enrolments : {stats.total}
+                          </div>
+                          <div className="w-px h-5 bg-gray-300 hidden sm:block"></div>
+                          <div className="flex items-center gap-2 font-bold text-blue-700">
+                            <FaUser className="text-gray-700" /> Total Boys : {stats.boys}
+                          </div>
+                          <div className="w-px h-5 bg-gray-300 hidden sm:block"></div>
+                          <div className="flex items-center gap-2 font-bold text-blue-700">
+                            <FaUser className="text-gray-700" /> Total Girls : {stats.girls}
+                          </div>
+                          <div className="w-px h-5 bg-gray-300 hidden sm:block"></div>
+                          <div className="flex items-center gap-2 font-bold text-blue-700">
+                            <FaTransgender className="text-gray-700" /> Total Transgender : {stats.transgender}
+                          </div>
+                        </div>
+
+                        <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                          <table className="w-full text-left">
+                            <thead className="bg-[#1E5E8A] text-white">
+                              <tr>
+                                <th className="py-3 px-4 font-bold border-r border-white/20">Class/Grade</th>
+                                <th className="py-3 px-4 font-bold text-center border-r border-white/20">Boys</th>
+                                <th className="py-3 px-4 font-bold text-center border-r border-white/20">Girls</th>
+                                <th className="py-3 px-4 font-bold text-center border-r border-white/20">Transgender</th>
+                                <th className="py-3 px-4 font-bold text-center border-r border-white/20">Total Students</th>
+                                <th className="py-3 px-4 font-bold text-center w-44">
+                                  <button
+                                    type="button"
+                                    onClick={toggleAllClasses}
+                                    className="text-[11px] font-bold text-blue-100 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
+                                  >
+                                    {isAnyExpanded ? 'Collapse All' : 'Expand All Details'}
+                                  </button>
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100 bg-white">
+                              {classOrder.map(className => {
+                                const classData = stats.classes[className] || { boys: 0, girls: 0, transgender: 0, total: 0, incomplete: 0, sections: {} };
+                                const isExpanded = Boolean(expandedClasses[className]);
+                                const sectionsList = getClassSections(className, classData);
+                                const subjectCount = getClassSubjectCount(className);
+                                const overallClassTeacher = getClassTeacherName(className);
+                                const formattedClass = formatClassGradeDisplay(className);
+
+                                return (
+                                  <React.Fragment key={className}>
+                                    <tr className={`transition-colors ${isExpanded ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}>
+                                      <td className="py-3 px-4 text-gray-800 font-bold border-r border-gray-100">{formattedClass}</td>
+                                      <td className="py-3 px-4 text-center text-gray-700 border-r border-gray-100">{classData.boys}</td>
+                                      <td className="py-3 px-4 text-center text-gray-700 border-r border-gray-100">{classData.girls}</td>
+                                      <td className="py-3 px-4 text-center text-gray-700 border-r border-gray-100">{classData.transgender}</td>
+                                      <td className="py-3 px-4 text-center font-bold text-gray-900 border-r border-gray-100">{classData.total}</td>
+                                      <td className="py-3 px-4 text-center">
+                                        <button
+                                          type="button"
+                                          onClick={() => toggleExpandClass(className)}
+                                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all cursor-pointer shadow-2xs ${
+                                            isExpanded
+                                              ? 'bg-[#1E5E8A] text-white border-[#1E5E8A]'
+                                              : 'bg-blue-50 hover:bg-blue-100 text-[#1E5E8A] border-blue-200'
+                                          }`}
+                                          title={isExpanded ? `Hide Class ${formattedClass} Details` : `Show Class ${formattedClass} Details`}
+                                        >
+                                          <FaChalkboardTeacher className={isExpanded ? 'text-white' : 'text-[#1E5E8A]'} />
+                                          <span>Details</span>
+                                          <FaChevronDown className={`text-[10px] transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                                        </button>
+                                      </td>
+                                    </tr>
+
+                                    {/* Dropdown Menu / Details Panel for this Class */}
+                                    {isExpanded && (
+                                      <tr className="bg-slate-50 border-y-2 border-blue-200">
+                                        <td colSpan={6} className="p-3 sm:p-5">
+                                          <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-4 sm:p-5 space-y-4">
+                                            
+                                            {/* Header bar with Class summary, Subject count & Class Teacher */}
+                                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-gray-100">
+                                              <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-bold text-gray-900 text-sm">
+                                                  Class {formattedClass} Details
+                                                </span>
+                                                <span className="text-gray-300 hidden sm:inline">•</span>
+                                                <span className="text-xs text-gray-600">Total: <strong className="text-gray-900">{classData.total}</strong></span>
+                                                <span className="text-gray-300 hidden sm:inline">•</span>
+                                                <span className="text-xs text-gray-600">Boys: <strong className="text-blue-700">{classData.boys}</strong></span>
+                                                <span className="text-gray-300 hidden sm:inline">•</span>
+                                                <span className="text-xs text-gray-600">Girls: <strong className="text-pink-700">{classData.girls}</strong></span>
+                                                {classData.transgender > 0 && (
+                                                  <>
+                                                    <span className="text-gray-300 hidden sm:inline">•</span>
+                                                    <span className="text-xs text-gray-600">Transgender: <strong className="text-purple-700">{classData.transgender}</strong></span>
+                                                  </>
+                                                )}
+                                              </div>
+
+                                              <div className="flex flex-wrap items-center gap-2">
+                                                <span className="px-2.5 py-1 bg-amber-50 text-amber-800 font-bold text-xs rounded border border-amber-200 flex items-center gap-1.5 shadow-2xs">
+                                                  <FaBookOpen className="text-amber-600" />
+                                                  <span>{subjectCount} Subjects</span>
+                                                </span>
+                                                <span className="px-2.5 py-1 bg-purple-50 text-purple-800 font-bold text-xs rounded border border-purple-200 flex items-center gap-1.5 shadow-2xs">
+                                                  <FaUserTie className="text-purple-600" />
+                                                  <span>Teacher: {overallClassTeacher}</span>
+                                                </span>
+                                              </div>
+                                            </div>
+
+                                            {/* Section-Wise Student Details Table matching exact reference screenshot */}
+                                            <div className="overflow-x-auto rounded border border-gray-300 shadow-none">
+                                              <table className="w-full text-center text-sm bg-white border-collapse">
+                                                <thead className="bg-[#1E5E8A] text-white">
+                                                  <tr className="border-b border-[#184d72]">
+                                                    <th className="py-2.5 px-4 font-semibold text-center border-r border-white/30 tracking-wide">
+                                                      Class/Grade
+                                                    </th>
+                                                    <th className="py-2.5 px-4 font-semibold text-center border-r border-white/30 tracking-wide">
+                                                      Section (Alias)
+                                                    </th>
+                                                    <th className="py-2.5 px-4 font-semibold text-center border-r border-white/30 tracking-wide">
+                                                      Boys
+                                                    </th>
+                                                    <th className="py-2.5 px-4 font-semibold text-center border-r border-white/30 tracking-wide">
+                                                      Girls
+                                                    </th>
+                                                    <th className="py-2.5 px-4 font-semibold text-center border-r border-white/30 tracking-wide">
+                                                      Transgender
+                                                    </th>
+                                                    <th className="py-2.5 px-4 font-semibold text-center border-r border-white/30 tracking-wide">
+                                                      Total Students
+                                                    </th>
+                                                    <th className="py-2.5 px-4 font-semibold text-center border-r border-white/30 tracking-wide">
+                                                      Incomplete Students
+                                                    </th>
+                                                    <th className="py-2.5 px-4 font-semibold text-center tracking-wide">
+                                                      Action
+                                                    </th>
+                                                  </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-gray-200">
+                                                  {sectionsList.map(sec => {
+                                                    const secStats = classData.sections?.[sec] || { total: 0, boys: 0, girls: 0, transgender: 0, incomplete: 0 };
+                                                    const secTeacher = getClassTeacherName(className, sec);
+                                                    const secAliasName = getSectionDisplayName(className, sec);
+                                                    const incompleteCount = secStats.incomplete || (secStats.total > 0 ? secStats.total : 0);
+
+                                                    return (
+                                                      <tr key={sec} className="hover:bg-gray-50/70 transition-colors border-b border-gray-200">
+                                                        <td className="py-3 px-4 text-center text-sm text-gray-800 border-r border-gray-200">
+                                                          {formattedClass}
+                                                        </td>
+                                                        <td className="py-3 px-4 text-center text-sm text-gray-800 border-r border-gray-200">
+                                                          <div>{secAliasName}</div>
+                                                          {secTeacher !== 'Not Assigned' && secTeacher !== overallClassTeacher && (
+                                                            <div className="text-[10px] text-gray-500 font-normal">
+                                                              ({secTeacher})
+                                                            </div>
+                                                          )}
+                                                        </td>
+                                                        <td className="py-3 px-4 text-center text-sm text-gray-800 border-r border-gray-200">
+                                                          {secStats.boys}
+                                                        </td>
+                                                        <td className="py-3 px-4 text-center text-sm text-gray-800 border-r border-gray-200">
+                                                          {secStats.girls}
+                                                        </td>
+                                                        <td className="py-3 px-4 text-center text-sm text-gray-800 border-r border-gray-200">
+                                                          {secStats.transgender}
+                                                        </td>
+                                                        <td className="py-3 px-4 text-center text-sm text-gray-800 border-r border-gray-200">
+                                                          {secStats.total > 0 ? (
+                                                            <button
+                                                              type="button"
+                                                              onClick={() => handleOpenClassStudentList(className, sec)}
+                                                              className="font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer"
+                                                              title={`Click to view ${secStats.total} students in Class ${formattedClass} Section ${sec}`}
+                                                            >
+                                                              {secStats.total}
+                                                            </button>
+                                                          ) : (
+                                                            <span>0</span>
+                                                          )}
+                                                        </td>
+                                                        <td className="py-3 px-4 text-center text-sm text-gray-800 border-r border-gray-200">
+                                                          {incompleteCount}
+                                                        </td>
+                                                        <td className="py-3 px-4 text-center">
+                                                          <div className="flex items-center justify-center gap-2">
+                                                            <button
+                                                              type="button"
+                                                              onClick={() => handleOpenAddStudentForSection(className, sec)}
+                                                              className="bg-[#26497F] hover:bg-[#1C3863] text-white px-3 py-1.5 rounded-[4px] text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap shadow-none"
+                                                              title={`Add student to Class ${formattedClass} Section ${sec}`}
+                                                            >
+                                                              Add Student
+                                                            </button>
+                                                            <button
+                                                              type="button"
+                                                              onClick={() => handleOpenClassStudentList(className, sec)}
+                                                              className="bg-[#00796B] hover:bg-[#004D40] text-white px-3 py-1.5 rounded-[4px] text-xs font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap shadow-none flex items-center gap-1.5"
+                                                              title={`Open list of students from Class ${formattedClass} Section ${sec}`}
+                                                            >
+                                                              <FaEye className="text-[11px]" />
+                                                              <span>View Students</span>
+                                                            </button>
+                                                          </div>
+                                                        </td>
+                                                      </tr>
+                                                    );
+                                                  })}
+                                                </tbody>
+                                              </table>
+                                            </div>
+
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    )}
+                                  </React.Fragment>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Restored Detailed Student Directory Table */}
+                  <div className="pt-6 border-t border-gray-200 space-y-4">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                      <div>
+                        <h4 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                          <FaUsers className="text-blue-600" />
+                          <span>Detailed Student Directory</span>
+                        </h4>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          Showing enrolled students {studentClassFilter ? `for Class ${formatClassGradeDisplay(studentClassFilter)}` : 'across all classes'} {studentSectionFilter ? `Section ${studentSectionFilter}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 text-xs font-semibold text-gray-600">
+                        <span>Showing {students.length} students</span>
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto border border-gray-200 rounded-xl bg-white shadow-2xs">
+                      <table className="w-full text-left bg-white border-collapse">
+                        <thead className="bg-[#1E5E8A] text-white">
+                          <tr className="text-xs font-semibold tracking-wider">
+                            <th className="py-3 px-4 w-12 text-center border-r border-white/20">S.No</th>
+                            <th className="py-3 px-4 border-r border-white/20">Basic Details</th>
+                            <th className="py-3 px-4 border-r border-white/20">Student PEN / Class / Sec</th>
+                            <th className="py-3 px-4 border-r border-white/20">Parents Details</th>
+                            <th className="py-3 px-4 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 text-sm">
+                          {students.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="py-10 text-center text-gray-500">
+                                <FaUsers className="mx-auto text-gray-300 text-3xl mb-2" />
+                                <p className="font-semibold text-sm">No students found matching current filters.</p>
+                                <p className="text-xs text-gray-400 mt-1">Try selecting a different class or section above, or click Add Student.</p>
+                              </td>
+                            </tr>
+                          ) : (
+                            students.map((student, index) => {
+                              const sId = student._id || student.id;
+                              return (
+                                <tr key={sId} className="hover:bg-blue-50/40 transition-colors">
+                                  <td className="py-3.5 px-4 text-center text-gray-500 font-medium border-r border-gray-100">
+                                    {(studentPage - 1) * 100 + index + 1}
+                                  </td>
+                                  <td className="py-3.5 px-4 border-r border-gray-100">
+                                    <div className="flex flex-col gap-0.5">
+                                      <span className="font-bold text-gray-800 text-sm">{student.studentName || student.student_name}</span>
+                                      <div className="flex items-center gap-2 text-xs text-gray-500">
+                                        <span>Gender: <strong className="capitalize text-gray-700">{student.gender || 'N/A'}</strong></span>
+                                        <span>•</span>
+                                        <span>DOB: <strong className="text-gray-700">{student.dateOfBirth || student.date_of_birth || 'N/A'}</strong></span>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-4 border-r border-gray-100">
+                                    <div className="flex flex-col gap-0.5 text-xs text-gray-500">
+                                      <span>PEN: <strong className="text-indigo-600 font-mono">{student.penNumber || student.pen_number || 'N/A'}</strong></span>
+                                      <div className="flex items-center gap-2 mt-0.5">
+                                        <span className="bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded text-[11px]">
+                                          Class {formatClassGradeDisplay(student.grade)}
+                                        </span>
+                                        <span className="bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded text-[11px]">
+                                          Sec {student.section || 'A'}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-4 border-r border-gray-100">
+                                    <div className="flex flex-col gap-0.5 text-xs text-gray-600">
+                                      <span>Father: <strong className="text-gray-800">{student.fatherName || student.father_name || 'N/A'}</strong></span>
+                                      <span>Mother: <strong className="text-gray-800">{student.motherName || student.mother_name || 'N/A'}</strong></span>
+                                      {(student.phone || student.contactNumber) && (
+                                        <span className="text-gray-500">Ph: <strong className="text-gray-700">{student.phone || student.contactNumber}</strong></span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-4 text-right">
+                                    <div className="flex flex-col items-end gap-1.5">
+                                      <div className="flex items-center gap-2">
+                                        <button 
+                                          type="button"
+                                          onClick={() => setViewingProfileFor(student)}
+                                          className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 p-1.5 rounded transition-colors cursor-pointer"
+                                          title="View Full Profile"
+                                        >
+                                          <FaUser size={14} />
+                                        </button>
+                                        <button 
+                                          type="button"
+                                          onClick={() => setViewingIdCardFor(student)}
+                                          className="text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 p-1.5 rounded transition-colors cursor-pointer"
+                                          title="View ID Card"
+                                        >
+                                          <FaIdBadge size={14} />
+                                        </button>
+                                      </div>
+                                      
+                                      <select
+                                        value={student.enrollment_status || 'active'}
+                                        onChange={(e) => handleUpdateStudentStatus(sId, e.target.value)}
+                                        className="text-xs border border-gray-300 rounded p-1 font-medium bg-white outline-none cursor-pointer"
+                                      >
+                                        <option value="active">Active</option>
+                                        <option value="not_progressed">Not Progressed</option>
+                                        <option value="dropbox">Dropbox</option>
+                                        <option value="prev_session">Prev Session</option>
+                                      </select>
+
+                                      <button 
+                                        type="button"
+                                        onClick={() => setStudentToDelete(student)} 
+                                        className="text-xs text-red-500 hover:text-red-700 font-medium transition-colors flex items-center gap-1 cursor-pointer"
+                                      >
+                                        <FaTrash size={10} /> Delete
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Pagination Controls */}
+                    {students.length > 0 && (
+                      <div className="flex items-center justify-between p-4 border border-gray-200 rounded-xl bg-gray-50/70">
+                        <span className="text-xs font-semibold text-gray-600">
+                          Page {studentPage} of {studentTotalPages || 1}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button 
+                            type="button"
+                            onClick={() => setStudentPage(p => Math.max(1, p - 1))}
+                            disabled={studentPage === 1}
+                            className="px-3.5 py-1.5 text-xs font-bold bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50 transition-colors cursor-pointer"
+                          >
+                            Previous
+                          </button>
+                          <button 
+                            type="button"
+                            onClick={() => setStudentPage(p => Math.min(studentTotalPages, p + 1))}
+                            disabled={studentPage >= studentTotalPages}
+                            className="px-3.5 py-1.5 text-xs font-bold bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50 transition-colors cursor-pointer"
+                          >
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Dedicated Section Students Modal */}
+          {sectionViewModal.isOpen && (
+            <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5 backdrop-blur-xs animate-fadeIn">
+              <div className="bg-white rounded-2xl max-w-5xl w-full shadow-2xl overflow-hidden border border-gray-100 flex flex-col max-h-[92vh]">
+                {/* Modal Header */}
+                <div className="bg-[#1E5E8A] text-white p-4 sm:p-5 flex flex-wrap justify-between items-center gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="bg-white/20 text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded">
+                        Class Section Roster
+                      </span>
+                      <span className="text-blue-100 text-xs">UDISE+ Synchronized</span>
+                    </div>
+                    <h3 className="text-xl sm:text-2xl font-black text-white mt-1">
+                      Class {formatClassGradeDisplay(sectionViewModal.className)} — Section {sectionViewModal.section}
+                    </h3>
+                    <p className="text-xs text-blue-100 mt-1 flex items-center gap-1.5">
+                      <FaUserTie className="text-amber-300 text-sm" />
+                      <span>Class Teacher: <strong className="text-white">{getClassTeacherName(sectionViewModal.className, sectionViewModal.section)}</strong></span>
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="hidden sm:flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg border border-white/20 text-xs">
+                      <span>Total: <strong>{sectionViewModal.students.length}</strong></span>
+                      <span className="text-white/40">•</span>
+                      <span className="text-blue-200">Boys: <strong>{sectionViewModal.students.filter(s => (s.gender || '').toLowerCase() === 'male' || (s.gender || '').toLowerCase() === 'boy').length}</strong></span>
+                      <span className="text-white/40">•</span>
+                      <span className="text-pink-200">Girls: <strong>{sectionViewModal.students.filter(s => (s.gender || '').toLowerCase() === 'female' || (s.gender || '').toLowerCase() === 'girl').length}</strong></span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSectionViewModal(prev => ({ ...prev, isOpen: false }))}
+                      className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors cursor-pointer"
+                      title="Close"
+                    >
+                      <FaTimes className="text-base" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sub-header Controls Bar */}
+                <div className="p-3.5 sm:p-4 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+                  <div className="relative flex-1 min-w-[220px]">
+                    <FaSearch className="absolute left-3.5 top-3 text-gray-400 text-xs" />
+                    <input
+                      type="text"
+                      placeholder={`Filter Section ${sectionViewModal.section} students by name, roll no, PEN, parent...`}
+                      value={sectionViewModal.searchQuery}
+                      onChange={(e) => setSectionViewModal(prev => ({ ...prev, searchQuery: e.target.value }))}
+                      className="w-full pl-9 pr-3 py-2 bg-white border border-gray-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={sectionViewModal.statusFilter}
+                      onChange={(e) => setSectionViewModal(prev => ({ ...prev, statusFilter: e.target.value }))}
+                      className="bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-semibold text-gray-700 outline-none cursor-pointer"
+                    >
+                      <option value="all">All Statuses</option>
+                      <option value="active">Active Only</option>
+                      <option value="dropbox">Dropbox</option>
+                      <option value="not_progressed">Not Progressed</option>
+                      <option value="prev_session">Prev Session</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const filtered = sectionViewModal.students
+                          .filter(s => {
+                            if (sectionViewModal.statusFilter !== 'all') {
+                              const sStatus = s.enrollment_status || s.enrollmentStatus || 'active';
+                              if (sStatus !== sectionViewModal.statusFilter) return false;
+                            }
+                            if (sectionViewModal.searchQuery.trim()) {
+                              const q = sectionViewModal.searchQuery.toLowerCase();
+                              const name = (s.studentName || s.student_name || '').toLowerCase();
+                              const roll = String(s.rollNumber || s.roll_number || '').toLowerCase();
+                              const pen = (s.penNumber || s.pen_number || '').toLowerCase();
+                              const adm = (s.admissionId || s.admission_id || '').toLowerCase();
+                              const father = (s.fatherName || s.father_name || '').toLowerCase();
+                              const mother = (s.motherName || s.mother_name || '').toLowerCase();
+                              return name.includes(q) || roll.includes(q) || pen.includes(q) || adm.includes(q) || father.includes(q) || mother.includes(q);
+                            }
+                            return true;
+                          });
+                        handleExportSectionStudents(filtered, sectionViewModal.className, sectionViewModal.section);
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+                      title="Export CSV for this section"
+                    >
+                      <FaDownload className="text-xs" />
+                      <span className="hidden sm:inline">Export CSV</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAddStudentForSection(sectionViewModal.className, sectionViewModal.section)}
+                      className="flex items-center gap-1.5 px-3.5 py-2 bg-[#26497F] hover:bg-[#1C3863] text-white rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shadow-2xs"
+                    >
+                      <FaUserPlus className="text-xs" />
+                      <span>Add Student</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Modal Table / Content */}
+                <div className="overflow-y-auto max-h-[60vh] flex-1">
+                  {sectionViewModal.loading ? (
+                    <div className="py-16 text-center text-gray-500 flex flex-col items-center justify-center gap-3">
+                      <FaSpinner className="animate-spin text-3xl text-blue-600" />
+                      <p className="text-sm font-semibold">Loading students for Class {formatClassGradeDisplay(sectionViewModal.className)} Section {sectionViewModal.section}...</p>
+                    </div>
+                  ) : (() => {
+                    const filtered = sectionViewModal.students
+                      .filter(s => {
+                        if (sectionViewModal.statusFilter !== 'all') {
+                          const sStatus = s.enrollment_status || s.enrollmentStatus || 'active';
+                          if (sStatus !== sectionViewModal.statusFilter) return false;
+                        }
+                        if (sectionViewModal.searchQuery.trim()) {
+                          const q = sectionViewModal.searchQuery.toLowerCase();
+                          const name = (s.studentName || s.student_name || '').toLowerCase();
+                          const roll = String(s.rollNumber || s.roll_number || '').toLowerCase();
+                          const pen = (s.penNumber || s.pen_number || '').toLowerCase();
+                          const adm = (s.admissionId || s.admission_id || '').toLowerCase();
+                          const father = (s.fatherName || s.father_name || '').toLowerCase();
+                          const mother = (s.motherName || s.mother_name || '').toLowerCase();
+                          return name.includes(q) || roll.includes(q) || pen.includes(q) || adm.includes(q) || father.includes(q) || mother.includes(q);
+                        }
+                        return true;
+                      });
+
+                    if (filtered.length === 0) {
+                      return (
+                        <div className="py-16 text-center text-gray-500">
+                          <FaUsers className="mx-auto text-gray-300 text-4xl mb-3" />
+                          <p className="font-bold text-base text-gray-700">No students found</p>
+                          <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
+                            {sectionViewModal.searchQuery || sectionViewModal.statusFilter !== 'all'
+                              ? 'No students match your filter criteria in this section.'
+                              : `There are currently no students enrolled in Class ${formatClassGradeDisplay(sectionViewModal.className)} Section ${sectionViewModal.section}.`}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenAddStudentForSection(sectionViewModal.className, sectionViewModal.section)}
+                            className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer inline-flex items-center gap-1.5"
+                          >
+                            <FaUserPlus /> Add Student to Section {sectionViewModal.section}
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <table className="w-full text-left bg-white text-xs border-collapse">
+                        <thead className="bg-gray-100/90 sticky top-0 text-gray-700 font-bold border-b border-gray-200 shadow-2xs z-10">
+                          <tr>
+                            <th className="py-3 px-3 w-12 text-center border-r border-gray-200">#</th>
+                            <th className="py-3 px-3 border-r border-gray-200">Student Name</th>
+                            <th className="py-3 px-3 border-r border-gray-200">Gender / DOB</th>
+                            <th className="py-3 px-3 border-r border-gray-200">PEN / Admission ID</th>
+                            <th className="py-3 px-3 border-r border-gray-200">Parents & Contact</th>
+                            <th className="py-3 px-3 text-center border-r border-gray-200">Status</th>
+                            <th className="py-3 px-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {filtered.map((student, idx) => {
+                            const sId = student._id || student.id;
+                            const gender = (student.gender || '').toLowerCase();
+                            const isBoy = gender === 'male' || gender === 'boy';
+                            const isGirl = gender === 'female' || gender === 'girl';
+                            const status = student.enrollment_status || student.enrollmentStatus || 'active';
+
+                            return (
+                              <tr key={sId} className="hover:bg-blue-50/40 transition-colors">
+                                <td className="py-3 px-3 text-center text-gray-500 font-medium border-r border-gray-100">
+                                  {student.rollNumber || student.roll_number || idx + 1}
+                                </td>
+                                <td className="py-3 px-3 border-r border-gray-100">
+                                  <div className="flex flex-col">
+                                    <span className="font-bold text-gray-900 text-sm">{student.studentName || student.student_name}</span>
+                                    {student.bloodGroup && (
+                                      <span className="text-[10px] text-gray-500 font-medium">Blood: {student.bloodGroup}</span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-3 border-r border-gray-100">
+                                  <div className="flex flex-col gap-0.5">
+                                    <span className={`inline-block font-semibold capitalize text-[11px] ${
+                                      isBoy ? 'text-blue-700' : isGirl ? 'text-pink-700' : 'text-purple-700'
+                                    }`}>
+                                      {student.gender || 'N/A'}
+                                    </span>
+                                    <span className="text-[11px] text-gray-500">{student.dateOfBirth || student.date_of_birth || 'N/A'}</span>
+                                  </div>
+                                </td>
+                                <td className="py-3 px-3 border-r border-gray-100">
+                                  <div className="flex flex-col gap-0.5">
+                                    <span className="font-mono font-bold text-indigo-700 text-[11px]">
+                                      {student.penNumber || student.pen_number || 'N/A'}
+                                    </span>
+                                    {student.admissionId || student.admission_id ? (
+                                      <span className="text-[10px] text-gray-500">
+                                        Adm: {student.admissionId || student.admission_id}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-3 border-r border-gray-100">
+                                  <div className="flex flex-col gap-0.5">
+                                    <span className="text-gray-800 font-medium">F: {student.fatherName || student.father_name || 'N/A'}</span>
+                                    {student.motherName && (
+                                      <span className="text-gray-500 text-[10px]">M: {student.motherName || student.mother_name}</span>
+                                    )}
+                                    {(student.phone || student.contactNumber) && (
+                                      <span className="text-blue-600 text-[11px] font-semibold">{student.phone || student.contactNumber}</span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="py-3 px-3 text-center border-r border-gray-100">
+                                  <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                    status === 'active'
+                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                      : status === 'dropbox'
+                                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                                      : status === 'not_progressed'
+                                      ? 'bg-orange-100 text-orange-800 border border-orange-200'
+                                      : 'bg-gray-100 text-gray-700 border border-gray-200'
+                                  }`}>
+                                    {status.replace('_', ' ')}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-3 text-right">
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setViewingProfileFor(student)}
+                                      className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors cursor-pointer"
+                                      title="View Student Profile"
+                                    >
+                                      <FaUser size={13} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setViewingIdCardFor(student)}
+                                      className="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded transition-colors cursor-pointer"
+                                      title="View ID Card"
+                                    >
+                                      <FaIdBadge size={13} />
+                                    </button>
+                                    <select
+                                      value={status}
+                                      onChange={(e) => handleUpdateStudentStatus(sId, e.target.value)}
+                                      className="text-[11px] border border-gray-300 rounded px-1.5 py-1 font-medium bg-white outline-none cursor-pointer"
+                                      title="Change Enrollment Status"
+                                    >
+                                      <option value="active">Active</option>
+                                      <option value="not_progressed">Not Progressed</option>
+                                      <option value="dropbox">Dropbox</option>
+                                      <option value="prev_session">Prev Session</option>
+                                    </select>
+                                    <button
+                                      type="button"
+                                      onClick={() => setStudentToDelete(student)}
+                                      className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                                      title="Delete Student"
+                                    >
+                                      <FaTrash size={11} />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    );
+                  })()}
+                </div>
+
+                {/* Modal Footer */}
+                <div className="p-3 bg-gray-50 border-t border-gray-200 flex justify-between items-center text-xs text-gray-500">
+                  <span>Class {formatClassGradeDisplay(sectionViewModal.className)} Section {sectionViewModal.section}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSectionViewModal(prev => ({ ...prev, isOpen: false }))}
+                    className="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-lg transition-colors cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+
+          {viewingIdCardFor && (
+            <IDCardViewer 
+              student={viewingIdCardFor} 
+              schoolProfile={schoolProfile} 
+              onClose={() => setViewingIdCardFor(null)} 
+            />
+          )}
+
+          {viewingProfileFor && (
+            <StudentProfileViewer
+              student={viewingProfileFor}
+              onClose={() => setViewingProfileFor(null)}
+              onEditSubjects={() => {
+                setIsEditingSubjectsFor(viewingProfileFor);
+                setViewingProfileFor(null);
+              }}
+              onUpdate={fetchStudents}
+              apiUrl={API_URL}
+            />
+          )}
+
+          {isEditingSubjectsFor && (
+            <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl p-6 w-full max-w-md">
+                <h2 className="text-xl font-bold mb-4">Edit Subjects</h2>
+                <p className="text-sm text-gray-500 mb-4">Update subjects for {isEditingSubjectsFor.student_name || isEditingSubjectsFor.name}</p>
+                
+                <form onSubmit={async (e) => {
+                  e.preventDefault();
+                  try {
+                    const token = localStorage.getItem('adminToken');
+                    const formData = new FormData(e.target);
+                    await axios.put(`${API_URL}/students/${isEditingSubjectsFor._id || isEditingSubjectsFor.id}`, {
+                      mil_subject: formData.get('mil_subject'),
+                      elective_subject: formData.get('elective_subject')
+                    }, { headers: { Authorization: `Bearer ${token}` } });
+                    
+                    toast.success('Subjects updated successfully!');
+                    setIsEditingSubjectsFor(null);
+                    fetchStudents();
+                  } catch (error) {
+                    toast.error('Failed to update subjects: ' + error.message);
+                  }
+                }} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">MIL Subject</label>
+                    <input type="text" name="mil_subject" defaultValue={isEditingSubjectsFor.mil_subject || ''} className="w-full border rounded-lg p-2" placeholder="e.g. Assamese, Hindi, Bengali" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">Elective Subject</label>
+                    <input type="text" name="elective_subject" defaultValue={isEditingSubjectsFor.elective_subject || ''} className="w-full border rounded-lg p-2" placeholder="e.g. Advanced Mathematics, Computer Science" />
+                  </div>
+                  <div className="flex justify-end gap-3 mt-6">
+                    <button type="button" onClick={() => {
+                      setViewingProfileFor(isEditingSubjectsFor);
+                      setIsEditingSubjectsFor(null);
+                    }} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg font-bold">Cancel</button>
+                    <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700">Save</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+
+          {activeTab === 'inquiries' && (adminUser?.role === 'principal' || adminUser?.role === 'developer') && (() => {
+            const filteredInqs = inquiries.filter(i => !i.subject?.toUpperCase().includes('ADMIN ACCESS REQUEST'))
+              .filter(i => inquiryTypeFilter === 'All' || i.type === inquiryTypeFilter)
+              .filter(i => inquiryStatusFilter === 'All' || (i.status || 'Submitted') === inquiryStatusFilter);
+            return (
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+                <h3 className="text-xl font-bold text-gray-800">Inquiries & Feedback</h3>
+                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                  <select value={inquiryTypeFilter} onChange={(e) => setInquiryTypeFilter(e.target.value)}
+                    className="appearance-none text-[11px] font-black uppercase tracking-wider border-2 border-gray-100 rounded-xl px-4 py-2.5 pr-8 focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none bg-white transition-all cursor-pointer">
+                    <option value="All">All Types</option>
+                    <option value="Suggestion">Suggestion</option>
+                    <option value="Complain">Complaint</option>
+                    <option value="General Inquiry">General Inquiry</option>
+                  </select>
+                  <select value={inquiryStatusFilter} onChange={(e) => setInquiryStatusFilter(e.target.value)}
+                    className="appearance-none text-[11px] font-black uppercase tracking-wider border-2 border-gray-100 rounded-xl px-4 py-2.5 pr-8 focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none bg-white transition-all cursor-pointer">
+                    <option value="All">All Status</option>
+                    <option value="Submitted">Submitted</option>
+                    <option value="Under Review">Under Review</option>
+                    <option value="Resolved">Resolved</option>
+                    <option value="Closed">Closed</option>
+                  </select>
+                  <div className="relative w-full sm:flex-1 lg:w-56 lg:flex-none">
+                    <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+                    <input type="text" placeholder="Search..." value={inquirySearch} onChange={(e) => setInquirySearch(e.target.value)}
+                      className="w-full pl-9 pr-4 py-2.5 border-2 border-gray-100 rounded-xl text-xs focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none transition-all" />
+                  </div>
+                  <div className="flex gap-2">
+                    <div className="text-xs text-amber-700 bg-amber-50 font-bold uppercase px-3 py-1.5 rounded-full flex items-center gap-1">
+                      <FaEnvelopeOpenText /> Unread: {filteredInqs.filter(i => !i.isRead).length}
+                    </div>
+                  </div>
+                  <button onClick={handleExportInquiries} disabled={isExportingInquiries || filteredInqs.length === 0}
+                    className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest hover:shadow-xl hover:shadow-emerald-200 transition-all disabled:opacity-50 shadow-lg shadow-emerald-100 whitespace-nowrap group">
+                    {isExportingInquiries ? <FaSpinner className="animate-spin" /> : <FaDownload className="group-hover:translate-y-0.5 transition-transform" />}
+                    {isExportingInquiries ? 'Exporting...' : (inquiryTypeFilter !== 'All' || inquiryStatusFilter !== 'All') ? 'Export Filtered' : 'Export All'}
+                  </button>
+                </div>
+              </div>
+
+              {filteredInqs.length === 0 ? (
+                <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                  <FaCommentDots className="mx-auto text-gray-300 text-4xl mb-3" />
+                  <p className="text-gray-500">No inquiries found.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-gray-200 text-xs text-gray-400 font-black uppercase tracking-widest">
+                        <th className="pb-3 px-2">Type</th>
+                        <th className="pb-3">Tracking</th>
+                        <th className="pb-3">Status</th>
+                        <th className="pb-3">Sender</th>
+                        <th className="pb-3">Contact</th>
+                        <th className="pb-3">Date</th>
+                        <th className="pb-3">Subject / Message</th>
+                        <th className="pb-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {filteredInqs
+                        .filter(i => {
+                          if (!inquirySearch) return true;
+                          const q = inquirySearch.toLowerCase();
+                          return (
+                            (i.trackingNumber && i.trackingNumber.toLowerCase().includes(q)) ||
+                            (i.name && i.name.toLowerCase().includes(q)) ||
+                            (i.subject && i.subject.toLowerCase().includes(q))
+                          );
+                        })
+                        .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).map(inquiry => (
+                        <tr key={inquiry._id} className={`hover:bg-gray-50/50 transition-colors ${!inquiry.isRead ? 'bg-blue-50/30' : ''}`}>
+                          <td className="py-4 px-2 align-top">
+                             <span className={`text-xs font-black px-2 py-1 rounded uppercase tracking-tighter ${
+                               inquiry.type === 'Complain' ? 'bg-red-100 text-red-700' :
+                               inquiry.type === 'Suggestion' ? 'bg-green-100 text-green-700' :
+                               'bg-blue-100 text-blue-700'
+                             }`}>
+                               {inquiry.type}
+                             </span>
+                          </td>
+                          <td className="py-4 align-top">
+                            <span className="text-xs font-mono font-bold text-primary bg-primary/5 px-2 py-1 rounded">{inquiry.trackingNumber || '-'}</span>
+                          </td>
+                          <td className="py-4 align-top">
+                            <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase ${
+                              (inquiry.status || 'Submitted') === 'Submitted' ? 'bg-yellow-100 text-yellow-700' :
+                              (inquiry.status || 'Submitted') === 'Under Review' ? 'bg-blue-100 text-blue-700' :
+                              (inquiry.status || 'Submitted') === 'Resolved' ? 'bg-green-100 text-green-700' :
+                              'bg-gray-100 text-gray-600'
+                            }`}>{inquiry.status || 'Submitted'}</span>
+                          </td>
+                          <td className="py-4 font-medium text-gray-800 align-top">
+                            <div className="flex items-center">
+                              {inquiry.name}
+                              {!inquiry.isRead && <span className="w-2 h-2 rounded-full bg-blue-500 inline-block ml-2 animate-pulse"></span>}
+                            </div>
+                            {inquiry.userType && (
+                               <div className="text-xs text-gray-500 mt-1 flex flex-wrap gap-1 items-center">
+                                  <span className="bg-gray-100 px-2 py-0.5 rounded border border-gray-200 font-bold">{inquiry.userType}</span>
+                                  {inquiry.userType === 'Student' && inquiry.className && (
+                                    <span className="bg-gray-100 px-2 py-0.5 rounded border border-gray-200">
+                                      Class {inquiry.className} {inquiry.section ? `(${inquiry.section})` : ''}
+                                    </span>
+                                  )}
+                               </div>
+                            )}
+                          </td>
+                          <td className="py-4 text-xs font-mono text-gray-500 align-top">
+                             <div>{inquiry.phone || '-'}</div>
+                             <div className="text-gray-400 break-all">{inquiry.email || '-'}</div>
+                          </td>
+                          <td className="py-4 text-xs text-gray-400 align-top">{new Date(inquiry.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-').replace(/\//g, '-')}</td>
+                          <td className="py-4 text-sm text-gray-600 max-w-xs align-top">
+                             <div className="truncate font-bold text-gray-800 mb-1">{inquiry.subject || 'No Subject'}</div>
+                             <div className="text-xs text-gray-600 line-clamp-2 leading-relaxed whitespace-pre-wrap">{inquiry.message}</div>
+                             {inquiry.adminReply && (
+                               <div className="text-xs text-emerald-600 mt-1 bg-emerald-50 px-2 py-1 rounded border border-emerald-100 line-clamp-1"><strong>Reply:</strong> {inquiry.adminReply}</div>
+                             )}
+                          </td>
+                          <td className="py-4 text-right align-top whitespace-nowrap flex items-center justify-end gap-2">
+                             <button 
+                               onClick={() => handleOpenInquiry(inquiry)}
+                               className="text-primary hover:bg-primary hover:text-white font-black text-[10px] uppercase tracking-widest transition-all bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/10 flex items-center gap-1.5"
+                             >
+                               Open
+                             </button>
+                             <button 
+                               onClick={() => handleInquiryReadToggle(inquiry._id, inquiry.isRead)} 
+                               className={`${inquiry.isRead ? 'text-gray-300' : 'text-primary' } hover:text-gray-600 transition-colors`}
+                               title={inquiry.isRead ? "Mark as Unread" : "Mark as Read"}
+                             >
+                               {inquiry.isRead ? <FaEnvelopeOpen /> : <FaEnvelope />}
+                             </button>
+                             <button 
+                               onClick={async () => {
+                                 if(window.confirm(`Delete inquiry from ${inquiry.name}?`)) {
+                                   try {
+                                      const token = localStorage.getItem('adminToken');
+                                      await axios.delete(`${API_URL}/inquiries/${inquiry._id}`, {
+                                        headers: { Authorization: `Bearer ${token}` }
+                                      });
+                                      setInquiries(inquiries.filter(i => i._id !== inquiry._id));
+                                   } catch(err) {
+                                     toast.error("Failed to delete inquiry: " + err.message);
+                                   }
+                                 }
+                               }} 
+                               className="text-red-400 hover:text-red-600 transition-colors inline-flex items-center"
+                             >
+                               <FaTrash size={12} />
+                             </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            );
+          })()}
+
+          {/* Inquiry Detail/Reply Modal */}
+          {inquiryReplyModal.open && inquiryReplyModal.inquiry && (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fadeIn" onClick={() => setInquiryReplyModal({ open: false, inquiry: null, reply: '', status: '' })}>
+              <div className="bg-white rounded-2xl sm:rounded-[2.5rem] shadow-2xl max-w-2xl w-full overflow-hidden animate-slideUp" onClick={e => e.stopPropagation()}>
+                <div className="bg-gray-50 px-4 sm:px-8 py-4 sm:py-6 border-b border-gray-100 flex justify-between items-center">
+                  <div>
+                    <h3 className="text-2xl font-black text-gray-800 tracking-tight">Inquiry Details</h3>
+                    <p className="text-xs font-bold text-primary uppercase tracking-widest mt-1">Tracking ID: {inquiryReplyModal.inquiry.trackingNumber}</p>
+                  </div>
+                  <button onClick={() => setInquiryReplyModal({ open: false, inquiry: null, reply: '', status: '' })} className="w-10 h-10 flex items-center justify-center bg-white text-gray-400 rounded-2xl shadow-sm hover:text-red-500 hover:rotate-90 transition-all"><FaTimes /></button>
+                </div>
+
+                <div className="p-4 sm:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar text-left">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Sender Name</label>
+                        <p className="text-lg font-black text-gray-800">{inquiryReplyModal.inquiry.name}</p>
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Contact Info</label>
+                        <p className="text-sm font-bold text-gray-700">{inquiryReplyModal.inquiry.phone || 'No phone'}</p>
+                        <p className="text-sm text-gray-500">{inquiryReplyModal.inquiry.email || 'No email'}</p>
+                      </div>
+                    </div>
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Inquiry Type</label>
+                        <span className={`text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter ${
+                          inquiryReplyModal.inquiry.type === 'Complain' ? 'bg-red-100 text-red-700' :
+                          inquiryReplyModal.inquiry.type === 'Suggestion' ? 'bg-green-100 text-green-700' :
+                          'bg-blue-100 text-blue-700'
+                        }`}>
+                          {inquiryReplyModal.inquiry.type}
+                        </span>
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Date Submitted</label>
+                        <p className="text-sm font-bold text-gray-700">{new Date(inquiryReplyModal.inquiry.createdAt).toLocaleString()}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mb-8 p-6 bg-gray-50 rounded-xl border border-gray-100">
+                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-3">Message Body</label>
+                    <h4 className="text-lg font-black text-gray-800 mb-2">{inquiryReplyModal.inquiry.subject}</h4>
+                    <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-wrap">{inquiryReplyModal.inquiry.message}</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-2">Internal Status</label>
+                      <select value={inquiryReplyModal.status} onChange={e => setInquiryReplyModal(p => ({...p, status: e.target.value}))}
+                        className="w-full px-4 py-3 rounded-2xl border border-gray-100 bg-gray-50 focus:ring-2 focus:ring-primary/10 outline-none text-sm font-bold appearance-none">
+                        <option value="Submitted">Submitted</option>
+                        <option value="Under Review">Under Review</option>
+                        <option value="Resolved">Resolved</option>
+                        <option value="Closed">Closed</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-2">Admin Response</label>
+                      <textarea value={inquiryReplyModal.reply} onChange={e => setInquiryReplyModal(p => ({...p, reply: e.target.value}))}
+                        className="w-full px-4 py-3 rounded-2xl border border-gray-100 bg-gray-50 focus:ring-2 focus:ring-primary/10 outline-none text-sm resize-none"
+                        rows={3} placeholder="Type your response..." />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-4 sm:px-8 py-4 sm:py-6 bg-gray-50 border-t border-gray-100 flex flex-col sm:flex-row justify-end gap-3">
+                  <button onClick={() => setInquiryReplyModal({ open: false, inquiry: null, reply: '', status: '' })}
+                    className="px-8 py-3 bg-white text-gray-500 rounded-2xl font-black text-[10px] uppercase tracking-widest border border-gray-200 hover:bg-gray-100 transition-all">Discard</button>
+                  <button onClick={() => handleInquiryStatusUpdate(inquiryReplyModal.inquiry._id, inquiryReplyModal.status, inquiryReplyModal.reply)}
+                    className="px-8 py-3 bg-primary text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-primary/20">Save & Close</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+
+          {/* Appointments Tab */}
+          {activeTab === 'appointments' && (adminUser?.role === 'principal' || adminUser?.role === 'developer') && (() => {
+            const filtered = appointments
+              .filter(a => appointmentCategoryFilter === 'All' || a.category === appointmentCategoryFilter)
+              .filter(a => appointmentStatusFilter === 'All' || a.status === appointmentStatusFilter)
+              .filter(a => {
+                if (!appointmentSearch) return true;
+                const q = appointmentSearch.toLowerCase();
+                return (a.appointmentNumber?.toLowerCase().includes(q)) || (a.name?.toLowerCase().includes(q)) || (a.studentName?.toLowerCase().includes(q));
+              })
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            return (
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+                <h3 className="text-xl font-bold text-gray-800">Appointments</h3>
+                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                  <select value={appointmentCategoryFilter} onChange={e => setAppointmentCategoryFilter(e.target.value)}
+                    className="appearance-none text-[11px] font-black uppercase tracking-wider border-2 border-gray-100 rounded-xl px-4 py-2.5 pr-8 focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none bg-white transition-all cursor-pointer">
+                    <option value="All">All Categories</option>
+                    <option value="Parent">Parent</option>
+                    <option value="Visitor">Visitor</option>
+                  </select>
+                  <select value={appointmentStatusFilter} onChange={e => setAppointmentStatusFilter(e.target.value)}
+                    className="appearance-none text-[11px] font-black uppercase tracking-wider border-2 border-gray-100 rounded-xl px-4 py-2.5 pr-8 focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none bg-white transition-all cursor-pointer">
+                    <option value="All">All Status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                  <div className="relative w-full sm:flex-1 lg:w-56 lg:flex-none">
+                    <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+                    <input type="text" placeholder="Search..." value={appointmentSearch} onChange={e => setAppointmentSearch(e.target.value)}
+                      className="w-full pl-9 pr-4 py-2.5 border-2 border-gray-100 rounded-xl text-xs focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none transition-all" />
+                  </div>
+                  <div className="text-xs text-amber-700 bg-amber-50 font-bold uppercase px-3 py-1.5 rounded-full flex items-center gap-1">
+                    Pending: {appointments.filter(a => a.status === 'Pending').length}
+                  </div>
+                  <button onClick={handleExportAppointments} disabled={isExportingAppointments || filtered.length === 0}
+                    className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest hover:shadow-xl hover:shadow-emerald-200 transition-all disabled:opacity-50 shadow-lg shadow-emerald-100 whitespace-nowrap group">
+                    {isExportingAppointments ? <FaSpinner className="animate-spin" /> : <FaDownload className="group-hover:translate-y-0.5 transition-transform" />}
+                    Export
+                  </button>
+                </div>
+              </div>
+              {filtered.length === 0 ? (
+                <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                  <FaCalendarCheck className="mx-auto text-gray-300 text-4xl mb-3" />
+                  <p className="text-gray-500">No appointments found.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-gray-200 text-xs text-gray-400 font-black uppercase tracking-widest">
+                        <th className="pb-3 px-2">Category</th>
+                        <th className="pb-3">Apt. No</th>
+                        <th className="pb-3">Status</th>
+                        <th className="pb-3">Name</th>
+                        <th className="pb-3">Details</th>
+                        <th className="pb-3">Purpose</th>
+                        <th className="pb-3">Date</th>
+                        <th className="pb-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {filtered.map(apt => (
+                        <tr key={apt._id} className="hover:bg-gray-50/50 transition-colors">
+                          <td className="py-4 px-2 align-top">
+                            <span className={`text-xs font-black px-2 py-1 rounded uppercase ${apt.category === 'Parent' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>{apt.category}</span>
+                          </td>
+                          <td className="py-4 align-top">
+                            <span className="text-xs font-mono font-bold text-primary bg-primary/5 px-2 py-1 rounded">{apt.appointmentNumber}</span>
+                          </td>
+                          <td className="py-4 align-top">
+                            <span className={`text-[10px] font-black px-2 py-1 rounded-full uppercase ${
+                              apt.status === 'Pending' ? 'bg-yellow-100 text-yellow-700' :
+                              apt.status === 'Approved' ? 'bg-green-100 text-green-700' :
+                              apt.status === 'Completed' ? 'bg-blue-100 text-blue-700' :
+                              'bg-red-100 text-red-700'
+                            }`}>{apt.status}</span>
+                          </td>
+                          <td className="py-4 align-top">
+                            <div className="font-medium text-gray-800 text-sm">{apt.name}</div>
+                            <div className="text-xs text-gray-400 font-mono">{apt.phone}</div>
+                            {apt.email && <div className="text-xs text-gray-400 break-all">{apt.email}</div>}
+                          </td>
+                          <td className="py-4 align-top text-xs text-gray-600 max-w-[200px]">
+                            {apt.category === 'Parent' ? (
+                              <div>
+                                <div className="font-bold text-gray-800">Student: {apt.studentName}</div>
+                                <div>Class: {apt.studentClass}</div>
+                                {apt.schoolIdCard && <a href={apt.schoolIdCard} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1 mt-1"><FaEye size={10}/> View ID</a>}
+                              </div>
+                            ) : (
+                              <div>
+                                <div className="font-mono font-bold">Aadhaar: {apt.aadhaarNumber}</div>
+                                {apt.aadhaarDocument && <a href={apt.aadhaarDocument} target="_blank" rel="noreferrer" className="text-primary hover:underline flex items-center gap-1 mt-1"><FaEye size={10}/> View Doc</a>}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-4 align-top text-xs text-gray-600 max-w-[180px]">
+                            <div className="line-clamp-2">{apt.purpose}</div>
+                            {apt.adminRemark && <div className="text-emerald-600 mt-1 bg-emerald-50 px-2 py-0.5 rounded text-[10px] border border-emerald-100 line-clamp-1"><strong>Remark:</strong> {apt.adminRemark}</div>}
+                          </td>
+                          <td className="py-4 align-top text-xs text-gray-400">
+                            {new Date(apt.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-').replace(/\//g, '-')}
+                            {apt.appointmentDate && <div className="text-primary font-bold mt-0.5">For: {new Date(apt.appointmentDate).toLocaleDateString('en-GB').replace(/\//g, '-').replace(/\//g, '-')}</div>}
+                          </td>
+                          <td className="py-4 text-right align-top whitespace-nowrap">
+                            <button onClick={() => setAppointmentModal({ open: true, apt, status: apt.status, remark: apt.adminRemark || '' })}
+                              className="text-emerald-500 hover:text-emerald-700 font-bold text-xs mr-2 transition-colors">Update</button>
+                            <button onClick={async () => {
+                              if (window.confirm(`Delete appointment ${apt.appointmentNumber}?`)) {
+                                try {
+                                  const token = localStorage.getItem('adminToken');
+                                  await axios.delete(`${API_URL}/appointments/${apt._id}`, { headers: { Authorization: `Bearer ${token}` } });
+                                  setAppointments(appointments.filter(a => a._id !== apt._id));
+                                } catch (err) { toast.error('Failed to delete.'); }
+                              }
+                            }} className="text-red-400 hover:text-red-600 transition-colors"><FaTrash size={12} /></button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            );
+          })()}
+
+          {/* Appointment Status Modal */}
+          {appointmentModal.open && appointmentModal.apt && (
+            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setAppointmentModal({ open: false, apt: null, status: '', remark: '' })}>
+              <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6" onClick={e => e.stopPropagation()}>
+                <h3 className="text-lg font-bold text-gray-800 mb-1">Update Appointment</h3>
+                <p className="text-xs text-gray-400 font-mono mb-4">{appointmentModal.apt.appointmentNumber} — {appointmentModal.apt.name}</p>
+                <div className="mb-4">
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Status</label>
+                  <select value={appointmentModal.status} onChange={e => setAppointmentModal(p => ({...p, status: e.target.value}))}
+                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm font-bold">
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+                <div className="mb-5">
+                  <label className="block text-sm font-bold text-gray-700 mb-2">Admin Remark</label>
+                  <textarea value={appointmentModal.remark} onChange={e => setAppointmentModal(p => ({...p, remark: e.target.value}))}
+                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm resize-none"
+                    rows={3} placeholder="Add a remark..." />
+                </div>
+                <div className="flex gap-3 justify-end">
+                  <button onClick={() => setAppointmentModal({ open: false, apt: null, status: '', remark: '' })}
+                    className="px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-bold text-sm hover:bg-gray-50 transition-all">Cancel</button>
+                  <button onClick={() => handleAppointmentStatusUpdate(appointmentModal.apt._id, appointmentModal.status, appointmentModal.remark)}
+                    className="px-5 py-2.5 rounded-xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'adminRequests' && (adminUser?.role === 'superadmin' || adminUser?.role === 'developer') && (() => {
+            const adminReqs = admins.filter(a => !a.isApproved);
+            return (
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <h3 className="text-xl font-bold text-gray-800">Admin Access Requests</h3>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                  <div className="relative w-full sm:w-64">
+                    <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+                    <input 
+                      type="text" 
+                      placeholder="Search Name/Email..." 
+                      value={inquirySearch}
+                      onChange={(e) => setInquirySearch(e.target.value)}
+                      className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                     <div className="text-xs text-gray-500 font-bold uppercase bg-gray-100 px-3 py-1 rounded-full">
+                       Total: {adminReqs.length}
+                     </div>
+                  </div>
+                </div>
+              </div>
+
+              {adminReqs.length === 0 ? (
+                <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                  <FaIdCard className="mx-auto text-gray-300 text-4xl mb-3" />
+                  <p className="text-gray-500">No new admin account requests found.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-gray-200 text-xs text-gray-400 font-black uppercase tracking-widest">
+                        <th className="pb-3 px-2">Type</th>
+                        <th className="pb-3">Candidate</th>
+                        <th className="pb-3">Contact</th>
+                        <th className="pb-3">Date</th>
+                        <th className="pb-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {adminReqs
+                        .filter(i => {
+                          if (!inquirySearch) return true;
+                          const q = inquirySearch.toLowerCase();
+                          return (
+                            (i.name && i.name.toLowerCase().includes(q)) ||
+                            (i.email && i.email.toLowerCase().includes(q))
+                          );
+                        })
+                        .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).map(req => (
+                        <tr key={req._id} className="hover:bg-gray-50/50 transition-colors">
+                          <td className="py-4 px-2 align-top">
+                             <span className="text-xs font-black px-2 py-1 rounded uppercase tracking-tighter bg-amber-100 text-amber-700">
+                               Pending Admin
+                             </span>
+                          </td>
+                          <td className="py-4 font-medium text-gray-800 align-top">
+                            {req.name}
+                          </td>
+                          <td className="py-4 text-xs font-mono text-gray-500 align-top">
+                             <div>{req.phone || '-'}</div>
+                             <div className="text-gray-400 break-all">{req.email || '-'}</div>
+                          </td>
+                          <td className="py-4 text-xs text-gray-400 align-top">{new Date(req.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-').replace(/\//g, '-')}</td>
+                          <td className="py-4 text-right align-top whitespace-nowrap">
+                             <button 
+                               onClick={() => handleApproveAdmin(req._id)} 
+                               className="text-green-600 hover:text-green-800 font-bold text-xs mr-3 transition-colors uppercase tracking-wider"
+                             >
+                               Approve
+                             </button>
+                             <button 
+                               onClick={async () => {
+                                 if(window.confirm(`Are you sure you want to permanently delete the request for ${req.name}?`)) {
+                                   try {
+                                      const token = localStorage.getItem('adminToken');
+                                      await axios.delete(`${API_URL}/auth/admins/${req._id}`, {
+                                        headers: { Authorization: `Bearer ${token}` }
+                                      });
+                                      fetchAdmins();
+                                   } catch(err) {
+                                     toast.error("Failed to delete request: " + (err.response?.data?.message || err.message));
+                                   }
+                                 }
+                               }} 
+                               className="text-red-400 hover:text-red-600 transition-colors inline-flex items-center text-xs font-bold uppercase tracking-wider"
+                             >
+                               <FaTrash size={12} className="mr-1" /> Delete
+                             </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            );
+          })()}
+
+          {activeTab === 'staffAccessRequests' && (() => {
+            return (
+            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <h3 className="text-xl font-bold text-gray-800">Staff Access Requests</h3>
+              </div>
+
+              {pendingStaff.length === 0 ? (
+                <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                  <FaIdCard className="mx-auto text-gray-300 text-4xl mb-3" />
+                  <p className="text-gray-500">No new staff account requests found.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-gray-200 text-xs text-gray-400 font-black uppercase tracking-widest">
+                        <th className="pb-3 px-2">Type</th>
+                        <th className="pb-3">Candidate</th>
+                        <th className="pb-3">Contact</th>
+                        <th className="pb-3">Date</th>
+                        <th className="pb-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {pendingStaff.map(req => (
+                        <tr key={req.id} className="hover:bg-gray-50/50 transition-colors">
+                          <td className="py-4 px-2">
+                            <span className="bg-purple-100 text-purple-700 font-bold px-2 py-1 rounded text-[10px] uppercase">
+                              Staff Request
+                            </span>
+                          </td>
+                          <td className="py-4">
+                            <div className="font-bold text-sm text-gray-800">{req.name}</div>
+                            <div className="text-xs text-gray-500">{req.email}</div>
+                          </td>
+                          <td className="py-4">
+                            <div className="text-sm font-medium text-gray-700">{req.phone}</div>
+                          </td>
+                          <td className="py-4">
+                            <div className="text-sm font-medium text-gray-700">{new Date(req.created_at).toLocaleDateString('en-GB').replace(/\//g, '-').replace(/\//g, '-')}</div>
+                          </td>
+                          <td className="py-4 text-right">
+                            <button
+                              onClick={() => handleApproveStaff(req.id)}
+                              className="px-3 py-1 bg-green-500 hover:bg-green-600 text-white font-bold rounded-lg text-xs transition-colors shadow-sm"
+                            >
+                              Approve
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            );
+          })()}
+
+          {activeTab === 'jobApplications' && (adminUser?.role === 'principal' || adminUser?.role === 'developer') && (
+            <div className="bg-white/80 backdrop-blur-xl p-4 sm:p-6 md:p-8 rounded-2xl md:rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/50 relative overflow-hidden">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sm:gap-6 mb-6 sm:mb-8">
+                <div>
+                  <h3 className="text-2xl font-black text-gray-900 tracking-tight">Recruitment Console</h3>
+                  <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mt-1">Review and process faculty job applications</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 w-full lg:w-auto">
+                  <div className="relative group">
+                    <select 
+                      value={jobStatusFilter} 
+                      onChange={(e) => setJobStatusFilter(e.target.value)}
+                      className="appearance-none text-[11px] font-black uppercase tracking-wider border-2 border-gray-100 rounded-xl px-4 py-2.5 pr-10 focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none bg-white transition-all cursor-pointer hover:border-gray-200"
+                    >
+                      <option value="All">All Status</option>
+                      <option value="pending">Pending</option>
+                      <option value="shortlisted">Shortlisted</option>
+                      <option value="interviewed">Interviewed</option>
+                      <option value="hired">Hired</option>
+                      <option value="rejected">Rejected</option>
+                    </select>
+                    <FaAngleDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none group-hover:text-primary transition-colors" size={10} />
+                  </div>
+
+                  {selectedJobAppIds.length > 0 && (
+                    <button 
+                      onClick={handleBulkDeleteJobs}
+                      className="flex items-center gap-2 bg-red-500 text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg shadow-red-200 animate-in fade-in zoom-in"
+                    >
+                      <FaTrash size={12} /> Delete ({selectedJobAppIds.length})
+                    </button>
+                  )}
+
+                  <div className="hidden lg:flex items-center gap-2 px-4 py-2 bg-gray-50 rounded-xl border border-gray-100">
+                     <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Active:</span>
+                     <span className="text-xs font-black text-primary">{filteredJobApps.length}</span>
+                  </div>
+
+                  <button 
+                    onClick={handleExportJobs}
+                    disabled={isExportingJobs || jobApplications.length === 0}
+                    className="flex items-center gap-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-6 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest hover:shadow-xl hover:shadow-emerald-200 transition-all disabled:opacity-50 disabled:shadow-none shadow-lg shadow-emerald-100 whitespace-nowrap group"
+                  >
+                    {isExportingJobs ? <FaSpinner className="animate-spin" /> : <FaDownload className="group-hover:translate-y-0.5 transition-transform" />}
+                    {isExportingJobs ? 'Export to Excel' : 'Export to Excel'}
+                  </button>
+                </div>
+              </div>
+
+              {jobApplicationsLoading ? (
+                <div className="text-center py-20">
+                  <FaSpinner className="animate-spin text-primary text-4xl mx-auto mb-4" />
+                  <p className="text-gray-500 font-bold uppercase tracking-widest text-xs">Loading Applications...</p>
+                </div>
+              ) : jobApplications.length === 0 ? (
+                <div className="text-center py-12 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                  <FaBriefcase className="mx-auto text-gray-300 text-4xl mb-3" />
+                  <p className="text-gray-500">No applications received yet.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-gray-100 text-[10px] text-gray-400 font-black uppercase tracking-[0.2em]">
+                        <th className="pb-4">
+                          <input 
+                            type="checkbox" 
+                            className="rounded-md border-gray-200 text-primary focus:ring-primary transition-all w-4 h-4 cursor-pointer"
+                            checked={filteredJobApps.length > 0 && filteredJobApps.every(app => selectedJobAppIds.includes(app._id))}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedJobAppIds(prev => [...new Set([...prev, ...filteredJobApps.map(app => app._id)])]);
+                              } else {
+                                setSelectedJobAppIds(prev => prev.filter(id => !filteredJobApps.some(app => app._id === id)));
+                              }
+                            }}
+                          />
+                        </th>
+                        <th className="pb-4 font-semibold">S.N.</th>
+                        <th className="pb-4 px-2">Ref No.</th>
+                        <th className="pb-4">Candidate Information</th>
+                        <th className="pb-4">Expertise</th>
+                        <th className="pb-4">Experience</th>
+                        <th className="pb-4">Status</th>
+                        <th className="pb-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {filteredJobApps.map((app, index) => (
+                        <tr key={app._id} className={`border-b border-gray-50/50 hover:bg-blue-50/20 transition-all group ${selectedJobAppIds.includes(app._id) ? 'bg-blue-50/50' : ''}`}>
+                          <td className="py-5">
+                            <input 
+                              type="checkbox" 
+                              className="rounded-md border-gray-200 text-primary focus:ring-primary transition-all w-4 h-4 cursor-pointer"
+                              checked={selectedJobAppIds.includes(app._id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedJobAppIds(prev => [...prev, app._id]);
+                                } else {
+                                  setSelectedJobAppIds(prev => prev.filter(id => id !== app._id));
+                                }
+                              }}
+                            />
+                          </td>
+                          <td className="py-5 text-[11px] text-gray-400 font-bold tracking-wider">{String(index + 1).padStart(2, '0')}</td>
+                          <td className="py-5 px-2">
+                             <span className="font-mono text-xs font-black text-blue-600 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">
+                               {app.referenceNumber}
+                             </span>
+                          </td>
+                          <td className="py-5">
+                            <div className="flex flex-col">
+                              <span className="font-bold text-gray-900 text-sm group-hover:text-primary transition-colors">{app.fullName}</span>
+                              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{app.email}</span>
+                            </div>
+                          </td>
+                          <td className="py-5">
+                            <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1 rounded-full">{app.qualification}</span>
+                          </td>
+                          <td className="py-5">
+                            <div className="flex items-center gap-2 text-gray-500">
+                               <FaBriefcase size={10} className="text-gray-300" />
+                               <span className="text-xs font-medium">{app.totalExperience}</span>
+                            </div>
+                          </td>
+                          <td className="py-5">
+                            <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] border-2 shadow-sm ${
+                              app.status === 'shortlisted' ? 'bg-blue-50 text-blue-700 border-blue-100' :
+                              app.status === 'rejected' ? 'bg-red-50 text-red-700 border-red-100' :
+                              'bg-amber-50 text-amber-700 border-amber-100'
+                            }`}>{app.status}</span>
+                          </td>
+                          <td className="py-4 text-right">
+                             <button onClick={() => setSelectedJobApp(app)} className="text-primary hover:underline font-bold text-sm mr-4">View Detail</button>
+                             <button 
+                               onClick={async () => {
+                                 if(window.confirm(`Delete application from ${app.fullName}?`)) {
+                                   try {
+                                      const token = localStorage.getItem('adminToken');
+                                      await axios.delete(`${API_URL}/job-applications/${app._id}`, {
+                                        headers: { Authorization: `Bearer ${token}` }
+                                      });
+                                      setJobApplications(jobApplications.filter(a => a._id !== app._id));
+                                   } catch(err) {
+                                     toast.error("Failed to delete: " + err.message);
+                                   }
+                                 }
+                               }} 
+                               className="text-red-400 hover:text-red-600 transition-colors"
+                             >
+                                <FaTrash size={12} />
+                             </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+        {/* --- Application View Modal --- */}
+        {/* --- Job Application View Modal --- */}
+        {selectedJobApp && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl sm:rounded-xl w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in duration-300">
+              <div className="p-4 sm:p-6 border-b flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-gray-50">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Job Candidate Details</h2>
+                  <p className="text-sm text-gray-500">Ref: <span className="font-mono font-bold text-blue-600">{selectedJobApp.referenceNumber}</span></p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button 
+                    onClick={() => handleDownloadJobPDF(selectedJobApp)}
+                    disabled={isDownloadingPDF}
+                    className="flex items-center gap-2 bg-primary/10 text-primary hover:bg-primary hover:text-white px-4 py-2 rounded-xl font-bold transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Download Application PDF"
+                  >
+                    {isDownloadingPDF ? (
+                      <span className="flex items-center gap-2">
+                        <svg className="animate-spin h-4 w-4 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="XII" cy="XII" r="X" stroke="currentColor" strokeWidth="IV"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Generating...</span>
+                      </span>
+                    ) : (
+                      <>
+                        <FaDownload />
+                        <span className="hidden sm:inline">Download PDF</span>
+                      </>
+                    )}
+                  </button>
+                  <button onClick={() => setSelectedJobApp(null)} className="p-2 hover:bg-gray-200 rounded-full transition-colors text-gray-500">
+                    <FaPlus className="rotate-45 text-2xl" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 sm:p-8">
+                {/* Header Info */}
+                <div className="flex flex-col md:flex-row gap-4 sm:gap-8 mb-6 sm:mb-10 pb-6 sm:pb-8 border-b border-gray-100">
+                  {selectedJobApp.photo && (
+                    <img src={selectedJobApp.photo} alt="Candidate" className="w-32 h-32 rounded-2xl object-cover border-4 border-white shadow-xl" />
+                  )}
+                  <div className="flex-1">
+                    <h3 className="text-3xl font-bold text-gray-900 mb-2">{selectedJobApp.fullName}</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm">
+                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">Email</span> <span className="font-medium">{selectedJobApp.email}</span></p>
+                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">Phone</span> <span className="font-medium">{selectedJobApp.phone}</span></p>
+                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">DOB / Age</span> <span className="font-medium">{selectedJobApp.dob} ({selectedJobApp.age} Years)</span></p>
+                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">Gender</span> <span className="font-medium capitalize">{selectedJobApp.gender}</span></p>
+                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">Caste / Religion</span> <span className="font-medium uppercase">{selectedJobApp.caste} / {selectedJobApp.religion}</span></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                  {/* Left Column: Details */}
+                  <div className="space-y-8">
+                    <section>
+                      <h4 className="text-xs font-black text-primary uppercase tracking-[0.2em] mb-4">Qualifications & Experience</h4>
+                      <div className="bg-gray-50 rounded-2xl p-6 space-y-4">
+                        <p><span className="text-xs text-gray-400 block font-bold">Highest Qualification</span> <span className="font-bold text-gray-800">{selectedJobApp.qualification}</span></p>
+                        <p><span className="text-xs text-gray-400 block font-bold">Status</span> <span className="font-bold text-gray-800">{selectedJobApp.isExperienced ? 'Experienced Professional' : 'Fresher / Entry Level'}</span></p>
+                        {selectedJobApp.isExperienced && (
+                          <>
+                            <p><span className="text-xs text-gray-400 block font-bold">Previous School</span> <span className="font-bold text-gray-800">{selectedJobApp.schoolName}</span></p>
+                            <p><span className="text-xs text-gray-400 block font-bold">Exp Years</span> <span className="font-bold text-gray-800">{selectedJobApp.totalExperience}</span></p>
+                            <p><span className="text-xs text-gray-400 block font-bold">UDISE Code</span> <span className="font-bold text-gray-800 font-mono">{selectedJobApp.udiseCode}</span></p>
+                          </>
+                        )}
+                      </div>
+                    </section>
+                    <section>
+                      <h4 className="text-xs font-black text-primary uppercase tracking-[0.2em] mb-4">Identity & Address</h4>
+                      <div className="bg-gray-50 rounded-2xl p-6 space-y-4">
+                        <p><span className="text-xs text-gray-400 block font-bold">Aadhar Number</span> <span className="font-mono font-medium">{selectedJobApp.aadhar}</span></p>
+                        <p><span className="text-xs text-gray-400 block font-bold">PAN Number</span> <span className="font-mono font-medium">{selectedJobApp.pan}</span></p>
+                        <p><span className="text-xs text-gray-400 block font-bold">Full Address</span> <span className="text-sm leading-relaxed">{selectedJobApp.address}, {selectedJobApp.postOffice}, {selectedJobApp.policeStation}, {selectedJobApp.pincode}</span></p>
+                      </div>
+                    </section>
+                  </div>
+
+                  {/* Right Column: Files */}
+                  <div>
+                    <h4 className="text-xs font-black text-primary uppercase tracking-[0.2em] mb-4">Submitted Documents</h4>
+                    <div className="grid grid-cols-1 gap-3">
+                      {[
+                        { label: 'Resume / CV', key: 'resume', icon: <FaClipboardList className="text-blue-500" /> },
+                        { label: 'Signature', key: 'signature', icon: <FaEdit className="text-gray-500" /> },
+                        { label: 'Class 10 Marksheet', key: 'marksheet10', icon: <FaClipboardList /> },
+                        { label: 'Class 10 Pass Cert', key: 'cert10', icon: <FaCheckCircle /> },
+                        { label: 'Class 12 Marksheet', key: 'marksheet12', icon: <FaClipboardList /> },
+                        { label: 'Class 12 Pass Cert', key: 'cert12', icon: <FaCheckCircle /> },
+                        { label: 'UG Marksheet', key: 'marksheetUG', icon: <FaClipboardList /> },
+                        { label: 'UG Pass Cert', key: 'certUG', icon: <FaCheckCircle /> },
+                        { label: 'PG Marksheet', key: 'marksheetPG', icon: <FaClipboardList /> },
+                        { label: 'PG Pass Cert', key: 'certPG', icon: <FaCheckCircle /> },
+                        { label: 'B.Ed Marksheet', key: 'marksheetBEd', icon: <FaClipboardList /> },
+                        { label: 'B.Ed Pass Cert', key: 'certBEd', icon: <FaCheckCircle /> },
+                        { label: 'D.Led Marksheet', key: 'marksheetDLed', icon: <FaClipboardList /> },
+                        { label: 'D.Led Pass Cert', key: 'certDLed', icon: <FaCheckCircle /> },
+                        { label: 'Experience Cert', key: 'expCertificate', icon: <FaBriefcase /> },
+                        { label: 'Caste Cert', key: 'casteCertificate', icon: <FaIdCard /> },
+                        { label: 'Applicant Photo', key: 'photo', icon: <FaImage /> },
+                        { label: 'Aadhaar Document', key: 'aadhar_doc', icon: <FaIdCard className="text-red-500" /> },
+                        { label: 'Employment Exchange Cert', key: 'employment_exchange_cert', icon: <FaClipboardList className="text-amber-500" /> },
+                        { label: 'Other Document', key: 'other_doc', icon: <FaFileAlt className="text-gray-500" /> },
+                      ].map(doc => (
+                        selectedJobApp[doc.key] ? (
+                          <button 
+                            key={doc.key} 
+                            onClick={() => handleDownloadFile(selectedJobApp[doc.key], `${selectedJobApp.fullName.replace(/\s+/g, '_')}_${doc.label.replace(/\s+/g, '_')}`)}
+                            className="flex items-center text-left gap-3 p-3 bg-white border border-gray-200 rounded-xl hover:border-primary hover:shadow-md transition-all group w-full"
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
+                              {doc.icon}
+                            </div>
+                            <span className="text-xs font-bold text-gray-700">{doc.label}</span>
+                            <FaDownload className="ml-auto text-gray-300 group-hover:text-primary transition-colors" size={12} />
+                          </button>
+                        ) : null
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* --- Tracking & Selection Console --- */}
+                <div className="mt-8 pt-8 border-t border-gray-100">
+                  <h4 className="text-sm font-black text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <FaInfoCircle className="text-primary" /> Application Tracking & Letter Settings
+                  </h4>
+                  <div className="bg-slate-50 p-6 rounded-2xl border border-gray-200 grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+                    <div className="space-y-2">
+                      <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Physical Interview Date</label>
+                      <input 
+                        type="datetime-local" 
+                        value={trackingForm.interviewDate}
+                        onChange={(e) => setTrackingForm({...trackingForm, interviewDate: e.target.value})}
+                        className="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm font-medium"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Interview Status</label>
+                      <select 
+                        value={trackingForm.interviewStatus}
+                        onChange={(e) => setTrackingForm({...trackingForm, interviewStatus: e.target.value})}
+                        className="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm font-medium"
+                      >
+                        <option value="scheduled">Scheduled</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                        <option value="no_show">No Show</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Interview Result Release Date</label>
+                      <input 
+                        type="date" 
+                        value={trackingForm.interviewResultDate}
+                        onChange={(e) => setTrackingForm({...trackingForm, interviewResultDate: e.target.value})}
+                        className="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm font-medium"
+                      />
+                    </div>
+                    <div className="col-span-full space-y-2">
+                      <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Authority Notes / Message</label>
+                      <textarea 
+                        value={trackingForm.adminMessage}
+                        onChange={(e) => setTrackingForm({...trackingForm, adminMessage: e.target.value})}
+                        rows="II"
+                        className="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm font-medium"
+                        placeholder="Add custom notes against the Reference ID (Candidate can view this in tracking console)..."
+                      />
+                    </div>
+
+                    {/* Preliminary Letter checkbox */}
+                    <div className="col-span-full flex items-center justify-between border-t pt-4 mt-2">
+                      <div className="flex items-center text-left">
+                        <div className="mr-3 text-primary">
+                          <FaFileAlt size={20} />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-gray-800 text-sm">Generate Preliminary Appointment Letter</h4>
+                          <p className="text-xs text-gray-500">Provide terms for selection. The candidate can download the letter PDF.</p>
+                        </div>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input 
+                          type="checkbox" 
+                          checked={trackingForm.hasLetter} 
+                          onChange={(e) => setTrackingForm({...trackingForm, hasLetter: e.target.checked})} 
+                          className="sr-only peer" 
+                        />
+                        <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                      </label>
+                    </div>
+
+                    {trackingForm.hasLetter && (
+                      <div className="col-span-full grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 animate-fadeIn">
+                        <div className="space-y-2">
+                          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Recruitment Type</label>
+                          <select 
+                            value={trackingForm.recruitmentType}
+                            onChange={(e) => setTrackingForm({...trackingForm, recruitmentType: e.target.value})}
+                            className="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm font-medium"
+                          >
+                            <option value="TEMPORARY">TEMPORARY</option>
+                            <option value="PERMANENT">PERMANENT</option>
+                          </select>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Offered Salary Details</label>
+                          <input 
+                            type="text" 
+                            value={trackingForm.salary}
+                            onChange={(e) => setTrackingForm({...trackingForm, salary: e.target.value})}
+                            className="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm font-medium"
+                            placeholder="e.g. INR 25,000 / month"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Notice Period</label>
+                          <input 
+                            type="text" 
+                            value={trackingForm.noticePeriod}
+                            onChange={(e) => setTrackingForm({...trackingForm, noticePeriod: e.target.value})}
+                            className="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm font-medium"
+                            placeholder="e.g. 30 days"
+                          />
+                        </div>
+                        <div className="col-span-full space-y-2">
+                          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">Additional Letter Notes / Terms</label>
+                          <textarea 
+                            value={trackingForm.letterNotes}
+                            onChange={(e) => setTrackingForm({...trackingForm, letterNotes: e.target.value})}
+                            rows="II"
+                            className="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm font-medium"
+                            placeholder="e.g. Subject to medical fitness and document verification..."
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="col-span-full flex justify-end pt-4 mt-2 border-t">
+                      <button 
+                        type="button" 
+                        onClick={handleSaveTracking}
+                        className="px-6 py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-black transition-all"
+                      >
+                        Save Tracking & Letter Details
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 bg-gray-50 border-t flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mr-2">Update Status:</span>
+                  <select 
+                    value={selectedJobApp.status}
+                    onChange={async (e) => {
+                      try {
+                         const newStatus = e.target.value;
+                         const token = localStorage.getItem('adminToken');
+                         await axios.patch(`${API_URL}/job-applications/${selectedJobApp._id}/status`, 
+                           { status: newStatus },
+                           { headers: { Authorization: `Bearer ${token}` }}
+                         );
+                         setSelectedJobApp({ ...selectedJobApp, status: newStatus });
+                         setJobApplications(jobApplications.map(a => a._id === selectedJobApp._id ? { ...a, status: newStatus } : a));
+                         toast.success("Status updated successfully.");
+                      } catch(err) {
+                        toast.error("Update failed: " + err.message);
+                      }
+                    }}
+                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest border-2 outline-none focus:ring-2 focus:ring-primary/20 transition-all ${
+                      selectedJobApp.status === 'shortlisted' ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                      selectedJobApp.status === 'rejected' ? 'bg-red-50 text-red-700 border-red-200' :
+                      'bg-amber-50 text-amber-700 border-amber-200'
+                    }`}
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="shortlisted">Shortlisted</option>
+                    <option value="interviewed">Interviewed</option>
+                    <option value="hired">Hired</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+                <button
+                  onClick={() => setSelectedJobApp(null)}
+                  className="bg-gray-800 text-white font-bold px-8 py-3 rounded-xl hover:bg-gray-900 transition-all shadow-lg"
+                >
+                  Close Detail
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {selectedApp && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white rounded-2xl sm:rounded-xl w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in duration-300">
+              <div className="p-4 sm:p-6 border-b flex justify-between items-center bg-gray-50">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-800">Student Application Details</h2>
+                  <p className="text-sm text-gray-500">App ID: {selectedApp.referenceNumber || selectedApp._id.slice(-6).toUpperCase()}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                  <button 
+                    onClick={() => handleDownloadPDF(selectedApp)}
+                    disabled={isDownloadingPDF}
+                    className="flex items-center gap-2 bg-primary/10 text-primary hover:bg-primary hover:text-white px-4 py-2 rounded-xl font-bold transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="Download Application PDF"
+                  >
+                    {isDownloadingPDF ? (
+                      <span className="flex items-center gap-2">
+                        <svg className="animate-spin h-4 w-4 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="XII" cy="XII" r="X" stroke="currentColor" strokeWidth="IV"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Generating...</span>
+                      </span>
+                    ) : (
+                      <>
+                        <FaFileAlt />
+                        <span className="hidden sm:inline">Application PDF</span>
+                      </>
+                    )}
+                  </button>
+                  <button 
+                    onClick={() => handleDownloadAllDocuments(selectedApp)}
+                    disabled={isDownloadingFiles}
+                    className="flex items-center gap-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white px-4 py-2 rounded-xl font-bold transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed border border-emerald-100 shadow-sm"
+                    title="Download All Documents (ZIP)"
+                  >
+                    {isDownloadingFiles ? (
+                      <span className="flex items-center gap-2">
+                        <FaSpinner className="animate-spin" />
+                        <span>Zipping...</span>
+                      </span>
+                    ) : (
+                      <>
+                        <FaFileUpload />
+                        <span className="hidden sm:inline">Download All Docs</span>
+                      </>
+                    )}
+                  </button>
+                  <button 
+                    onClick={() => handleDeleteApplication(selectedApp._id)}
+                    className="p-2.5 bg-red-50 text-red-500 hover:bg-red-500 hover:text-white rounded-xl transition-all shadow-sm"
+                    title="Delete Application"
+                  >
+                    <FaTrash size={16} />
+                  </button>
+                  <button onClick={() => setSelectedApp(null)} className="p-2 hover:bg-gray-200 rounded-full transition-colors text-gray-500">
+                    <FaPlus className="rotate-45 text-2xl" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 sm:p-8">
+                {/* Student Photo */}
+                {selectedApp.studentPhoto && (
+                  <div className="flex justify-center mb-8">
+                    <img src={selectedApp.studentPhoto} alt="Student" className="w-28 h-28 rounded-2xl object-cover border-4 border-primary/20 shadow-lg" />
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-8 mb-6 sm:mb-10">
+                  <div className="col-span-1 border-r border-gray-100 pr-4">
+                    <h4 className="text-xs uppercase font-bold text-gray-400 mb-3 tracking-widest">Personal Information</h4>
+                    <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Name:</span> <span className="text-gray-900 font-medium block text-lg">{selectedApp.studentName}</span></p>
+                    <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Grade Applied:</span> <span className="font-medium uppercase text-sm bg-primary/10 text-primary px-2 py-1 rounded inline-block mt-1">{selectedApp.gradeApplied}</span></p>
+                    {selectedApp.nccInterest && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">NCC Interest:</span> <span className="font-medium text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded inline-block mt-1">YES (11th Assam Bn)</span></p>}
+                    <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">DOB:</span> <span className="text-gray-900 block">{selectedApp.dateOfBirth}</span></p>
+                    {selectedApp.placeOfBirth && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Place of Birth:</span> <span className="text-gray-900 block">{selectedApp.placeOfBirth}</span></p>}
+                    <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Gender:</span> <span className="text-gray-900 block">{selectedApp.gender}</span></p>
+                    {selectedApp.bloodGroup && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Blood Group:</span> <span className="text-gray-900 block">{selectedApp.bloodGroup}</span></p>}
+                    {selectedApp.religion && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Religion:</span> <span className="text-gray-900 block">{selectedApp.religion}</span></p>}
+                    {selectedApp.caste && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Caste:</span> <span className="text-gray-900 block">{selectedApp.caste}</span></p>}
+                  </div>
+                  <div className="col-span-1 border-r border-gray-100 pr-4">
+                    <h4 className="text-xs uppercase font-bold text-gray-400 mb-3 tracking-widest">Parent/Guardian</h4>
+                    {selectedApp.guardianName && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Guardian:</span> <span className="text-gray-900 block">{selectedApp.guardianName} {selectedApp.relationship ? `(${selectedApp.relationship})` : ''}</span></p>}
+                    <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Father:</span> <span className="text-gray-900 block">{selectedApp.fatherName || 'N/A'}</span></p>
+                    {selectedApp.fatherOccupation && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Father's Occupation:</span> <span className="text-gray-900 block">{selectedApp.fatherOccupation}</span></p>}
+                    <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Mother:</span> <span className="text-gray-900 block">{selectedApp.motherName || 'N/A'}</span></p>
+                    {selectedApp.motherOccupation && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Mother's Occupation:</span> <span className="text-gray-900 block">{selectedApp.motherOccupation}</span></p>}
+                  </div>
+                  <div className="col-span-1">
+                    <h4 className="text-xs uppercase font-bold text-gray-400 mb-3 tracking-widest">Contact Info</h4>
+                    <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Phone:</span> <span className="text-gray-900 block font-bold text-lg">{selectedApp.contactNumber}</span></p>
+                    <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Email:</span> <span className="text-gray-900 block break-words">{selectedApp.email}</span></p>
+                    <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Address:</span> <span className="text-gray-900 block text-xs leading-relaxed">{selectedApp.address}</span></p>
+                    {selectedApp.po && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Post Office:</span> <span className="text-gray-900 block">{selectedApp.po}</span></p>}
+                    {selectedApp.ps && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Police Station:</span> <span className="text-gray-900 block">{selectedApp.ps}</span></p>}
+                    {selectedApp.pincode && <p className="mb-2"><span className="font-semibold text-gray-600 text-sm">Pincode:</span> <span className="text-gray-900 block">{selectedApp.pincode}</span></p>}
+                  </div>
+                </div>
+
+                {/* Identity & ID Numbers */}
+                {(selectedApp.aadharNumber || selectedApp.penNumber) && (
+                  <div className="bg-blue-50 rounded-2xl p-6 border border-blue-100 mb-10">
+                    <h4 className="text-xs uppercase font-bold text-gray-400 mb-4 tracking-widest">Identity Details</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {selectedApp.aadharNumber && <p><span className="font-semibold text-gray-600 text-sm">Aadhar Number:</span> <span className="text-gray-900 block font-mono">{selectedApp.aadharNumber}</span></p>}
+                      {selectedApp.penNumber && <p><span className="font-semibold text-gray-600 text-sm">PEN (Permanent Education No.):</span> <span className="text-gray-900 block font-mono">{selectedApp.penNumber}</span></p>}
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-gray-50 rounded-2xl p-6 border border-gray-100 mb-10">
+                  <h4 className="text-xs uppercase font-bold text-gray-400 mb-4 tracking-widest">Academic Background</h4>
+                  <p className="mb-2"><span className="font-semibold text-gray-600">Previous School:</span> <span className="text-gray-900">{selectedApp.previousSchool || 'N/A'}</span></p>
+                  {selectedApp.stream && <p className="mb-2"><span className="font-semibold text-gray-600">Stream:</span> <span className="text-gray-900">{selectedApp.stream}</span></p>}
+                  {selectedApp.elective && <p className="mb-2"><span className="font-semibold text-gray-600">Elective:</span> <span className="text-gray-900">{selectedApp.elective}</span></p>}
+                  {selectedApp.mil && <p className="mb-2"><span className="font-semibold text-gray-600">MIL (Modern Indian Language):</span> <span className="text-gray-900">{selectedApp.mil}</span></p>}
+                  {selectedApp.selectedSubjects && selectedApp.selectedSubjects.length > 0 && (
+                    <div className="mt-2">
+                      <span className="font-semibold text-gray-600 text-sm">Selected Subjects:</span>
+                      <div className="flex flex-wrap gap-2 mt-1">
+                        {selectedApp.selectedSubjects.map((subj, idx) => (
+                          <span key={idx} className="bg-primary/10 text-primary text-xs font-bold px-2.5 py-1 rounded-lg">{subj}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <h4 className="text-xs uppercase font-bold text-gray-400 mb-4 tracking-widest">Documents Provided</h4>
+                  <div className="flex flex-wrap gap-4">
+                    {selectedApp.studentPhoto ? (
+                      <div className="flex flex-col gap-2">
+                        <a href={getProxyUrl(selectedApp.studentPhoto)} target="_blank" rel="noreferrer" className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200 hover:border-amber-500 hover:shadow-md transition-all group">
+                          <div className="w-10 h-10 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                            <FaClipboardList />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-gray-800">Student Photo</p>
+                            <p className="text-xs text-gray-500">View online</p>
+                          </div>
+                        </a>
+                        <button 
+                          onClick={() => handleDownloadFile(selectedApp.studentPhoto, `Photo_${selectedApp.studentName.replace(/\s+/g, '_')}.jpg`)}
+                          className="flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-[10px] font-bold py-1.5 rounded-lg border border-gray-200 text-gray-600 transition-all uppercase"
+                        >
+                          <FaDownload size={10} /> Download
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {selectedApp.birthCertificate ? (
+                      <div className="flex flex-col gap-2">
+                        <a href={getProxyUrl(selectedApp.birthCertificate)} target="_blank" rel="noreferrer" className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200 hover:border-amber-500 hover:shadow-md transition-all group">
+                          <div className="w-10 h-10 bg-green-100 text-green-600 rounded-lg flex items-center justify-center group-hover:bg-green-500 group-hover:text-white transition-colors">
+                            <FaClipboardList />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-gray-800">Birth Certificate</p>
+                            <p className="text-xs text-gray-500">View online</p>
+                          </div>
+                        </a>
+                        <button 
+                          onClick={() => handleDownloadFile(selectedApp.birthCertificate, `BirthCert_${selectedApp.studentName.replace(/\s+/g, '_')}.pdf`)}
+                          className="flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-[10px] font-bold py-1.5 rounded-lg border border-gray-200 text-gray-600 transition-all uppercase"
+                        >
+                          <FaDownload size={10} /> Download
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {selectedApp.transferCertificate ? (
+                      <div className="flex flex-col gap-2">
+                        <a href={getProxyUrl(selectedApp.transferCertificate)} target="_blank" rel="noreferrer" className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200 hover:border-amber-500 hover:shadow-md transition-all group">
+                          <div className="w-10 h-10 bg-amber-100 text-amber-600 rounded-lg flex items-center justify-center group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                            <FaClipboardList />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-gray-800">Transfer Certificate</p>
+                            <p className="text-xs text-gray-500">View online</p>
+                          </div>
+                        </a>
+                        <button 
+                          onClick={() => handleDownloadFile(selectedApp.transferCertificate, `TransferCert_${selectedApp.studentName.replace(/\s+/g, '_')}.pdf`)}
+                          className="flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-[10px] font-bold py-1.5 rounded-lg border border-gray-200 text-gray-600 transition-all uppercase"
+                        >
+                          <FaDownload size={10} /> Download
+                        </button>
+                      </div>
+                    ) : null}
+                    
+                    {selectedApp.marksheet ? (
+                      <div className="flex flex-col gap-2">
+                        <a href={getProxyUrl(selectedApp.marksheet)} target="_blank" rel="noreferrer" className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200 hover:border-amber-500 hover:shadow-md transition-all group">
+                          <div className="w-10 h-10 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                            <FaClipboardList />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-gray-800">Marksheet / Report Card</p>
+                            <p className="text-xs text-gray-500">View online</p>
+                          </div>
+                        </a>
+                        <button 
+                          onClick={() => handleDownloadFile(selectedApp.marksheet, `Marksheet_${selectedApp.studentName.replace(/\s+/g, '_')}.pdf`)}
+                          className="flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-[10px] font-bold py-1.5 rounded-lg border border-gray-200 text-gray-600 transition-all uppercase"
+                        >
+                          <FaDownload size={10} /> Download
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {selectedApp.aadharVidOrReceipt ? (
+                      <div className="flex flex-col gap-2">
+                        <a href={getProxyUrl(selectedApp.aadharVidOrReceipt)} target="_blank" rel="noreferrer" className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200 hover:border-amber-500 hover:shadow-md transition-all group">
+                          <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+                            <FaClipboardList />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-gray-800">Aadhar VID / Receipt</p>
+                            <p className="text-xs text-gray-500">View online</p>
+                          </div>
+                        </a>
+                        <button 
+                          onClick={() => handleDownloadFile(selectedApp.aadharVidOrReceipt, `Aadhar_${selectedApp.studentName.replace(/\s+/g, '_')}.pdf`)}
+                          className="flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-[10px] font-bold py-1.5 rounded-lg border border-gray-200 text-gray-600 transition-all uppercase"
+                        >
+                          <FaDownload size={10} /> Download
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {selectedApp.paymentReceipt ? (
+                      <div className="flex flex-col gap-2">
+                        <a href={getProxyUrl(selectedApp.paymentReceipt)} target="_blank" rel="noreferrer" className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200 hover:border-amber-500 hover:shadow-md transition-all group">
+                          <div className="w-10 h-10 bg-amber-100 text-amber-600 rounded-lg flex items-center justify-center group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                            <FaDownload />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-gray-800">Payment Receipt</p>
+                            <p className="text-xs text-gray-500">View online</p>
+                          </div>
+                        </a>
+                        <button 
+                          onClick={() => handleDownloadFile(selectedApp.paymentReceipt, `Receipt_${selectedApp.studentName.replace(/\s+/g, '_')}.jpg`)}
+                          className="flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-[10px] font-bold py-1.5 rounded-lg border border-gray-200 text-gray-600 transition-all uppercase"
+                        >
+                          <FaDownload size={10} /> Download
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {selectedApp.casteCertificate ? (
+                      <div className="flex flex-col gap-2">
+                        <a href={getProxyUrl(selectedApp.casteCertificate)} target="_blank" rel="noreferrer" className="flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-200 hover:border-amber-500 hover:shadow-md transition-all group">
+                          <div className="w-10 h-10 bg-orange-100 text-orange-600 rounded-lg flex items-center justify-center group-hover:bg-orange-500 group-hover:text-white transition-colors">
+                            <FaIdCard />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-gray-800">Caste Certificate</p>
+                            <p className="text-xs text-gray-500">View online</p>
+                          </div>
+                        </a>
+                        <button 
+                          onClick={() => handleDownloadFile(selectedApp.casteCertificate, `CasteCert_${selectedApp.studentName.replace(/\s+/g, '_')}.pdf`)}
+                          className="flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-[10px] font-bold py-1.5 rounded-lg border border-gray-200 text-gray-600 transition-all uppercase"
+                        >
+                          <FaDownload size={10} /> Download
+                        </button>
+                      </div>
+                    ) : null}
+
+                    {!selectedApp.studentPhoto && !selectedApp.birthCertificate && !selectedApp.transferCertificate && !selectedApp.marksheet && !selectedApp.aadharVidOrReceipt && (
+                      <p className="text-sm text-gray-400 italic">No documents provided</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 bg-gray-50 border-t flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-gray-500 uppercase font-bold">Status:</span>
+                  <span className={`px-4 py-1.5 rounded-full text-sm font-black ${
+                    selectedApp.status === 'accepted' ? 'bg-green-100 text-green-700' :
+                    selectedApp.status === 'rejected' ? 'bg-red-100 text-red-700' :
+                    'bg-amber-100 text-amber-700'
+                  }`}>
+                    {selectedApp.status.toUpperCase()}
+                  </span>
+                </div>
+                
+                {selectedApp.status !== 'accepted' && (
+                  <div className="flex flex-wrap gap-4">
+                    <button 
+                      onClick={() => initiateStatusUpdate(selectedApp, 'accepted')}
+                      className="bg-green-600 text-white px-6 py-2 rounded-xl font-bold hover:bg-green-700 shadow-lg shadow-green-200 transition-all hover:-translate-y-0.5"
+                    >
+                      Approve Application
+                    </button>
+                    <button 
+                      onClick={() => initiateStatusUpdate(selectedApp, 'rejected')}
+                      className="bg-red-500 text-white px-6 py-2 rounded-xl font-bold hover:bg-red-600 shadow-lg shadow-red-200 transition-all hover:-translate-y-0.5"
+                    >
+                      {selectedApp.status === 'rejected' ? 'Update Remark' : 'Reject Application'}
+                    </button>
+                    {selectedApp.status !== 'pending' && (
+                       <button 
+                         onClick={() => handleStatusUpdate(selectedApp._id, 'pending')}
+                         className="bg-gray-200 text-gray-700 px-6 py-2 rounded-xl font-bold hover:bg-gray-300 transition-all shadow-sm"
+                       >
+                         Reset to Pending
+                       </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* --- OTP Verification Modal --- */}
+        {otpModalVisible && pendingAdminAction && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl sm:rounded-xl p-5 sm:p-8 w-full max-w-md shadow-2xl animate-in zoom-in duration-300">
+              <h2 className="text-2xl font-bold text-gray-800 mb-2">Security Verification</h2>
+              <p className="text-sm text-gray-500 mb-6">
+                A dual-OTP verification is required. OTPs have been sent to your Super Admin email and the target admin email.
+              </p>
+              
+              <form onSubmit={verifyOtpAndComplete} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase mb-2">
+                    Super Admin OTP
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={otpString}
+                    onChange={(e) => setOtpString(e.target.value)}
+                    className="w-full p-3 border rounded-xl font-mono text-center tracking-widest text-lg bg-gray-50 focus:bg-white:bg-[#1E293B]:bg-[#1E293B] focus:ring-2 focus:ring-primary/20 transition-all"
+                    placeholder="Enter 6 digit OTP"
+                    maxLength={6}
+                  />
+                  {pendingAdminAction.type === 'create' && (
+                    <p className="text-[10px] text-gray-400 mt-1 italic">Sent to your active session email.</p>
+                  )}
+                </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-gray-500 uppercase mb-2 mt-4">
+                      Target Admin OTP
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newAdminOtpString}
+                      onChange={(e) => setNewAdminOtpString(e.target.value)}
+                      className="w-full p-3 border rounded-xl font-mono text-center tracking-widest text-lg bg-gray-50 focus:bg-white:bg-[#1E293B]:bg-[#1E293B] focus:ring-2 focus:ring-primary/20 transition-all"
+                      placeholder="Enter 6 digit OTP"
+                      maxLength={6}
+                    />
+                    <p className="text-[10px] text-gray-400 mt-1 italic">Sent to {pendingAdminAction.data.email}</p>
+                  </div>
+
+                <div className="flex gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpModalVisible(false);
+                      setOtpString('');
+                      setNewAdminOtpString('');
+                    }}
+                    className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isOtpLoading || !otpString || !newAdminOtpString}
+                    className="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-all transform hover:-translate-y-0.5 shadow-lg shadow-primary/30 disabled:opacity-50 disabled:transform-none disabled:shadow-none"
+                  >
+                    {isOtpLoading ? 'Verifying...' : 'Verify OTP'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+        {renderStatusUpdateModal()}
+        {renderTenderBidModal()}
+
+        {previewTemplate && (
+          <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 lg:p-8 animate-fade-in">
+            <div className="bg-white rounded-2xl w-full max-w-7xl h-full flex flex-col shadow-2xl overflow-hidden relative">
+              <div className="flex items-center justify-between p-4 border-b border-slate-200 shrink-0">
+                <div className="flex items-center gap-3">
+                  <h3 className="font-bold text-slate-800 text-lg">
+                    Preview: {previewTemplate === 'academic' ? 'Academic Excellence' : 'Classic Campus'}
+                  </h3>
+                  <span className="px-2 py-1 bg-slate-100 text-slate-600 text-xs font-medium rounded">Desktop View</span>
+                </div>
+                <button 
+                  onClick={() => setPreviewTemplate(null)}
+                  className="p-2 hover:bg-slate-100 rounded-full text-slate-500 transition-colors flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
+              <div className="flex-1 bg-slate-100 relative overflow-hidden">
+                <iframe 
+                  src={`/?preview_school=true&preview_theme=${previewTemplate}`} 
+                  className="w-full h-full border-none shadow-inner"
+                  title="Template Preview"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {profileInnerTab === 'templates' && (
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <h3 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+              <FaFileAlt className="text-blue-500" /> SVG Templates (Automation)
+            </h3>
+            <p className="text-sm text-gray-500 mb-6">
+              Paste the raw SVG template code here. Use placeholders like `{{STUDENT_NAME}}`, `{{CLASS}}`, and `{{MARKS}}`. The system will automatically inject student data when downloading documents.
+            </p>
+            
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                const token = localStorage.getItem('adminToken');
+                const report_card_svg = e.target.report_card_svg.value;
+                const admission_receipt_svg = e.target.admission_receipt_svg.value;
+                
+                const res = await fetch('/api/settings/svg-templates', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                  body: JSON.stringify({ report_card_svg, admission_receipt_svg })
+                });
+                if(res.ok) toast.success('Templates saved successfully!');
+                else toast.error('Failed to save templates');
+              } catch(err) { console.error(err); toast.error('Error saving templates'); }
+            }} className="space-y-6">
+              
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Report Card SVG Template</label>
+                <textarea 
+                  name="report_card_svg"
+                  className="w-full h-48 p-3 border rounded-xl font-mono text-xs outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50"
+                  placeholder="<svg>...</svg>"
+                ></textarea>
+                <p className="text-xs text-gray-500 mt-1">Available placeholders: `{{STUDENT_NAME}}`, `{{ROLL_NUMBER}}`, `{{CLASS}}`, `{{SECTION}}`, `{{TOTAL_MARKS}}`, `{{PERCENTAGE}}`</p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-2">Admission Receipt SVG Template</label>
+                <textarea 
+                  name="admission_receipt_svg"
+                  className="w-full h-48 p-3 border rounded-xl font-mono text-xs outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50"
+                  placeholder="<svg>...</svg>"
+                ></textarea>
+                <p className="text-xs text-gray-500 mt-1">Available placeholders: `{{STUDENT_NAME}}`, `{{DATE}}`, `{{AMOUNT}}`, `{{RECEIPT_NO}}`</p>
+              </div>
+
+              <button type="submit" className="bg-blue-600 text-white font-bold py-3 px-6 rounded-xl shadow-lg hover:bg-blue-700 transition">
+                Save SVG Templates
+              </button>
+            </form>
+          </div>
+        )}
+          </Suspense>
+
+      </div>
+    </main>
+    
+    <ConfirmModal
+      isOpen={!!studentToDelete}
+      title="Delete Student"
+      message={`Permanently delete ${studentToDelete?.studentName || studentToDelete?.student_name} from the database? This action cannot be undone.`}
+      confirmText={isDeletingStudent ? "Deleting..." : "Delete Permanently"}
+      cancelText="Cancel"
+      isDestructive={true}
+      onConfirm={handleConfirmDeleteStudent}
+      onCancel={() => !isDeletingStudent && setStudentToDelete(null)}
+    />
+
+    {/* Platform Announcement Detail Modal */}
+    {selectedPlatformNotifModal && (
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden animate-scale-in">
+          <div className={`p-6 text-white ${
+            selectedPlatformNotifModal.priority === 'Critical' || selectedPlatformNotifModal.priority === 'Urgent'
+              ? 'bg-gradient-to-r from-red-600 to-rose-700'
+              : 'bg-gradient-to-r from-blue-700 to-indigo-800'
+          }`}>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">
+                {selectedPlatformNotifModal.category || 'Platform Notice'}
+              </span>
+              <span className="text-xs text-white/80">
+                {new Date(selectedPlatformNotifModal.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+              </span>
+            </div>
+            <h3 className="text-xl font-black text-white leading-snug">
+              {selectedPlatformNotifModal.title}
+            </h3>
+          </div>
+
+          <div className="p-6 space-y-4">
+            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100 text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+              {selectedPlatformNotifModal.message}
+            </div>
+
+            {selectedPlatformNotifModal.action_url && (
+              <div className="text-center pt-2">
+                <a
+                  href={selectedPlatformNotifModal.action_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block px-5 py-2.5 bg-blue-600 text-white font-bold text-xs rounded-xl hover:bg-blue-700 transition-colors shadow-sm"
+                >
+                  {selectedPlatformNotifModal.action_label || 'View Resource'} &rarr;
+                </a>
+              </div>
+            )}
+
+            <div className="text-xs text-gray-400 flex items-center justify-between pt-2 border-t border-gray-100">
+              <span>VidyaBarta SaaS Platform</span>
+              <span>Official System Broadcast</span>
+            </div>
+          </div>
+
+          <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setSelectedPlatformNotifModal(null)}
+              className="px-6 py-2.5 bg-gray-200 text-gray-800 font-bold text-xs rounded-xl hover:bg-gray-300 transition-colors shadow-sm"
+            >
+              Close Notice
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
+  </div>
+  );
+}
+
+export default AdminPage;

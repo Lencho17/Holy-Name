@@ -16,8 +16,6 @@ const {
   lookupStudentForInactivate,
   listStudentsWithoutPenForInactivate,
   findDuplicateStudentRecords,
-  listStudentsWithoutPenForInactivate,
-  findDuplicateStudentRecords,
   inactivateStudentByRule,
   listDropboxSchoolsForFilter,
   listDropboxStudentsForModule,
@@ -648,23 +646,6 @@ exports.getDuplicateStudents = async (req, res) => {
     res.json({ success: true, ...result });
   } catch (error) {
     res.status(error.status || 500).json({ success: false, message: error.message || 'Failed to scan duplicate student records' });
-  }
-};
-
-// @desc    List school students without PEN for Inactivate Student Module (Without PEN)
-// @route   GET /api/students/inactivate/without-pen?grade=...&section=...&search=...
-// @access  Private (Staff/Admin)
-exports.listWithoutPenStudents = async (req, res) => {
-  try {
-    const result = await listStudentsWithoutPenForInactivate(supabase, {
-      schoolId: req.user?.school_id,
-      grade: req.query.grade || req.query.classLevel || '',
-      section: req.query.section || '',
-      search: req.query.search || '',
-    });
-    res.json({ success: true, ...result });
-  } catch (error) {
-    res.status(error.status || 500).json({ success: false, message: error.message || 'Failed to load students without PEN' });
   }
 };
 

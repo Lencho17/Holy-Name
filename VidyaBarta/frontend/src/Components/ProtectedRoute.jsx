@@ -5,9 +5,9 @@ import toast from 'react-hot-toast';
 const MAX_SESSION_MS = 2 * 60 * 60 * 1000; // 2 hours
 
 const SESSION_KEYS_BY_ROLE = {
-  admin: ['adminToken', 'adminData', 'loginTimestamp'],
+  admin: ['adminToken', 'adminData', 'loginTimestamp', 'adminActiveTab'],
   staff: ['staffToken', 'staffData', 'loginTimestamp'],
-  default: ['adminToken', 'adminData', 'staffToken', 'staffData', 'loginTimestamp'],
+  default: ['adminToken', 'adminData', 'staffToken', 'staffData', 'loginTimestamp', 'adminActiveTab'],
 };
 
 const ProtectedRoute = ({ role }) => {

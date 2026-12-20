@@ -489,6 +489,7 @@ function AdminPage() {
     localStorage.removeItem('adminToken');
     localStorage.removeItem('adminData');
     localStorage.removeItem('loginTimestamp');
+    localStorage.removeItem('adminActiveTab');
     setAdminUser(null);
     window.location.href = '/';
   };

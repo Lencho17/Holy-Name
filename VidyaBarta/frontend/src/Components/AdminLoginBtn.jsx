@@ -16,6 +16,8 @@ function AdminLoginBtn({ onClick }) {
   const handleLogout = () => {
     localStorage.removeItem('adminToken');
     localStorage.removeItem('adminData');
+    localStorage.removeItem('loginTimestamp');
+    localStorage.removeItem('adminActiveTab');
     setIsLoggedIn(false);
     navigate('/');
     if (onClick) onClick();

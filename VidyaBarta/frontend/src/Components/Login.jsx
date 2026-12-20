@@ -87,6 +87,7 @@ function Login() {
               localStorage.setItem('adminToken', res.data.token);
               localStorage.setItem('adminData', userDataStr);
               localStorage.setItem('loginTimestamp', Date.now().toString());
+              localStorage.setItem('adminActiveTab', 'dashboard');
               setToken(res.data.token);
 
               if (res.data.role === 'superadmin' || res.data.role === 'developer') {

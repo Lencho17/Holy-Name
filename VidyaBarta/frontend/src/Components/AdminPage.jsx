@@ -83,8 +83,8 @@ const AdminSectionFallback = () => (
   </div>
 );
 
-const SidebarItem = ({ active, onClick, icon: Icon, label, children }) => {
-  const [isOpen, ReactSetIsOpen] = React.useState(false);
+const SidebarItem = ({ active, onClick, icon: Icon, label, defaultOpen = false, children }) => {
+  const [isOpen, ReactSetIsOpen] = React.useState(Boolean(defaultOpen || active));
   const isActive = active;
   React.useEffect(() => {
     if (active) ReactSetIsOpen(true);
@@ -94,14 +94,16 @@ const SidebarItem = ({ active, onClick, icon: Icon, label, children }) => {
     return (
       <div className="mb-1">
         <button
+          type="button"
+          aria-expanded={isOpen}
           onClick={() => ReactSetIsOpen(!isOpen)}
           className={"w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 " + (isActive || isOpen ? 'bg-primary/5 text-primary font-medium' : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface')}
         >
           <div className="flex items-center gap-3">
-            {Icon && <Icon className={"text-lg " + (isActive || isOpen ? 'text-primary' : 'text-on-surface-variant')} />}
+            {Icon && <Icon aria-hidden="true" className={"text-lg " + (isActive || isOpen ? 'text-primary' : 'text-on-surface-variant')} />}
             <span className="text-body-sm">{label}</span>
           </div>
-          <FiChevronDown className={"transition-transform duration-200 " + (isOpen ? 'rotate-180' : '')} />
+          <FiChevronDown aria-hidden="true" className={"transition-transform duration-200 " + (isOpen ? 'rotate-180' : '')} />
         </button>
         <div className={"overflow-hidden transition-all duration-300 " + (isOpen ? 'max-h-[1000px] opacity-100 mt-1' : 'max-h-0 opacity-0')}>
           <div className="pl-11 pr-2 py-2 space-y-1 border-l-2 border-outline-variant ml-6">
@@ -114,10 +116,12 @@ const SidebarItem = ({ active, onClick, icon: Icon, label, children }) => {
 
   return (
     <button
+      type="button"
+      aria-current={isActive ? 'page' : undefined}
       onClick={onClick}
       className={"w-full flex items-center gap-3 px-4 py-3 mb-1 rounded-xl transition-all duration-200 " + (isActive ? 'bg-primary text-white shadow-md shadow-primary/20 font-medium' : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface')}
     >
-      {Icon && <Icon className="text-lg" />}
+      {Icon && <Icon aria-hidden="true" className="text-lg" />}
       <span className="text-body-sm">{label}</span>
     </button>
   );
@@ -125,6 +129,8 @@ const SidebarItem = ({ active, onClick, icon: Icon, label, children }) => {
 
 const SubItem = ({ active, onClick, label }) => (
   <button
+    type="button"
+    aria-current={active ? 'page' : undefined}
     onClick={onClick}
     className={"w-full text-left block py-2 px-3 text-body-sm rounded-lg transition-colors " + (active ? 'text-primary font-semibold bg-primary/5' : 'text-on-surface-variant hover:text-primary hover:bg-surface-variant/50')}
   >
@@ -9183,7 +9189,9 @@ function AdminPage() {
 
   const isFinanceActive = ['fees', 'payments', 'fines', 'wallet'].includes(activeTab);
   const isContentActive = ['schoolProfile', 'faculty', 'alumni', 'excellence', 'emeritus', 'careerAds', 'socialMedia', 'about', 'courses', 'faqs'].includes(activeTab);
-  const isDataActive = ['admission', 'students', 'studentAttendance', 'inquiries', 'jobApplications', 'staffLeaves', 'staffRequests', 'staffAssignments', 'staffPayroll', 'staffAnnouncements', 'platformNotices', 'staffAttendance', 'tenders', 'appointments', 'teachers'].includes(activeTab);
+  const isStudentDataActive = ['students', 'studentAttendance', 'admission'].includes(activeTab);
+  const isTeachersStaffActive = ['teachers', 'staffAttendance', 'staffAssignments', 'staffLeaves', 'staffRequests', 'staffPayroll'].includes(activeTab);
+  const isDataActive = ['inquiries', 'jobApplications', 'staffAnnouncements', 'platformNotices', 'tenders', 'appointments'].includes(activeTab);
   const isAcademicsActive = ['exams', 'admitCards', 'results', 'timetables', 'seats', 'certificates'].includes(activeTab);
   const isCommunicationActive = ['communication'].includes(activeTab);
   const isSystemActive = ['pendingAdmins', 'status', 'bulk', 'holidays', 'idCardViewer', 'domains'].includes(activeTab);
@@ -9221,7 +9229,7 @@ function AdminPage() {
             </div>
           </div>
           
-          <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
+          <nav aria-label="Admin Console Navigation" className="flex-1 overflow-y-auto p-4 custom-scrollbar">
             {adminUser?.role === 'developer' && (
                <SidebarItem active={activeTab === 'activity'} onClick={() => navigateToTab('activity')} icon={FiMonitor} label="Activity Logs" />
             )}
@@ -9233,7 +9241,32 @@ function AdminPage() {
             )}
 
             <SidebarItem active={activeTab === 'dashboard'} onClick={() => navigateToTab('dashboard')} icon={FiHome} label="Dashboard" />
-            
+
+            {/* Student Data section placed cleanly at the top */}
+            <SidebarItem active={isStudentDataActive} defaultOpen icon={FiUsers} label="Student Data">
+              <SubItem active={activeTab === 'students' && !['importModule', 'sendToDropbox', 'updateName', 'inactivate', 'duplicates'].includes(studentDirectoryViewMode)} onClick={() => { setStudentDirectoryViewMode('summary'); navigateToTab('students'); }} label="Students" />
+              <SubItem active={activeTab === 'students' && studentDirectoryViewMode === 'importModule'} onClick={() => { setStudentDirectoryViewMode('importModule'); navigateToTab('students'); }} label="Import Module" />
+              <SubItem active={activeTab === 'students' && studentDirectoryViewMode === 'sendToDropbox'} onClick={() => { setStudentDirectoryViewMode('sendToDropbox'); navigateToTab('students'); }} label="Send to Dropbox" />
+              <SubItem active={activeTab === 'students' && studentDirectoryViewMode === 'inactivate'} onClick={() => { setStudentDirectoryViewMode('inactivate'); navigateToTab('students'); }} label="Inactivate Student" />
+              <SubItem active={activeTab === 'students' && studentDirectoryViewMode === 'duplicates'} onClick={() => { setStudentDirectoryViewMode('duplicates'); navigateToTab('students'); }} label="Duplicate Records" />
+              <SubItem active={activeTab === 'studentAttendance'} onClick={() => navigateToTab('studentAttendance')} label="Student Attendance" />
+              <SubItem active={activeTab === 'admission'} onClick={() => navigateToTab('admission')} label="Admission" />
+            </SidebarItem>
+
+            {/* Separated Teachers & Staff section */}
+            <SidebarItem active={isTeachersStaffActive} icon={FaUserTie} label="Teachers & Staff">
+              <SubItem active={activeTab === 'teachers'} onClick={() => navigateToTab('teachers')} label="Teachers Database" />
+              <SubItem active={activeTab === 'staffAttendance'} onClick={() => navigateToTab('staffAttendance')} label="Staff Attendance" />
+              <SubItem active={activeTab === 'staffAssignments'} onClick={() => navigateToTab('staffAssignments')} label="Staff Assignments" />
+              {(adminUser?.role === 'principal' || adminUser?.role === 'developer') && (
+                <>
+                  <SubItem active={activeTab === 'staffLeaves'} onClick={() => navigateToTab('staffLeaves')} label="Staff Leaves" />
+                  <SubItem active={activeTab === 'staffRequests'} onClick={() => navigateToTab('staffRequests')} label="Staff Requests" />
+                  <SubItem active={activeTab === 'staffPayroll'} onClick={() => navigateToTab('staffPayroll')} label="Payroll" />
+                </>
+              )}
+            </SidebarItem>
+
             <SidebarItem active={isContentActive} icon={FiLayers} label="Content">
               <SubItem active={activeTab === 'schoolProfile'} onClick={() => navigateToTab('schoolProfile')} label="School Profile" />
               <SubItem active={activeTab === 'faculty'} onClick={() => navigateToTab('faculty')} label="Faculty" />
@@ -9276,30 +9309,17 @@ function AdminPage() {
               </SidebarItem>
             )}
 
-            <SidebarItem active={isDataActive} icon={FiUsers} label="Data">
-               <SubItem active={activeTab === 'admission'} onClick={() => navigateToTab('admission')} label="Admission" />
+            <SidebarItem active={isDataActive} icon={FaDatabase} label="Operations & Notices">
                {(adminUser?.role === 'principal' || adminUser?.role === 'developer') && (
                  <>
                    <SubItem active={activeTab === 'appointments'} onClick={() => navigateToTab('appointments')} label="Appointments" />
                    <SubItem active={activeTab === 'inquiries'} onClick={() => navigateToTab('inquiries')} label="Inquiries" />
                    <SubItem active={activeTab === 'jobApplications'} onClick={() => navigateToTab('jobApplications')} label="Recruitment" />
-                   <SubItem active={activeTab === 'staffLeaves'} onClick={() => navigateToTab('staffLeaves')} label="Staff Leaves" />
-                   <SubItem active={activeTab === 'staffRequests'} onClick={() => navigateToTab('staffRequests')} label="Staff Requests" />
-                   <SubItem active={activeTab === 'staffPayroll'} onClick={() => navigateToTab('staffPayroll')} label="Payroll" />
                    <SubItem active={activeTab === 'tenders'} onClick={() => navigateToTab('tenders')} label="Tenders" />
                  </>
                )}
-               <SubItem active={activeTab === 'staffAssignments'} onClick={() => navigateToTab('staffAssignments')} label="Staff Assignments" />
                <SubItem active={activeTab === 'staffAnnouncements'} onClick={() => navigateToTab('staffAnnouncements')} label="Announcements" />
                <SubItem active={activeTab === 'platformNotices'} onClick={() => navigateToTab('platformNotices')} label={unreadSchoolNotifCount > 0 ? `VidyaBarta Notices (${unreadSchoolNotifCount})` : 'VidyaBarta Notices'} />
-               <SubItem active={activeTab === 'teachers'} onClick={() => navigateToTab('teachers')} label="Teachers Database" />
-               <SubItem active={activeTab === 'students' && !['importModule', 'sendToDropbox', 'updateName', 'inactivate', 'duplicates'].includes(studentDirectoryViewMode)} onClick={() => { setStudentDirectoryViewMode('summary'); navigateToTab('students'); }} label="Students" />
-               <SubItem active={activeTab === 'students' && studentDirectoryViewMode === 'importModule'} onClick={() => { setStudentDirectoryViewMode('importModule'); navigateToTab('students'); }} label="Import Module" />
-               <SubItem active={activeTab === 'students' && studentDirectoryViewMode === 'sendToDropbox'} onClick={() => { setStudentDirectoryViewMode('sendToDropbox'); navigateToTab('students'); }} label="Send to Dropbox" />
-               <SubItem active={activeTab === 'students' && studentDirectoryViewMode === 'inactivate'} onClick={() => { setStudentDirectoryViewMode('inactivate'); navigateToTab('students'); }} label="Inactivate Student" />
-               <SubItem active={activeTab === 'students' && studentDirectoryViewMode === 'duplicates'} onClick={() => { setStudentDirectoryViewMode('duplicates'); navigateToTab('students'); }} label="Duplicate Records" />
-               <SubItem active={activeTab === 'studentAttendance'} onClick={() => navigateToTab('studentAttendance')} label="Student Attendance" />
-               <SubItem active={activeTab === 'staffAttendance'} onClick={() => navigateToTab('staffAttendance')} label="Staff Attendance" />
             </SidebarItem>
 
             <SidebarItem active={isSystemActive} icon={FiSettings} label="System">
@@ -9314,7 +9334,7 @@ function AdminPage() {
               <SubItem active={activeTab === 'idCardViewer'} onClick={() => navigateToTab('idCardViewer')} label="ID Card Template Viewer" />
               <SubItem active={activeTab === 'domains'} onClick={() => navigateToTab('domains')} label="Custom Domains" />
             </SidebarItem>
-          </div>
+          </nav>
         </div>
       </aside>
 

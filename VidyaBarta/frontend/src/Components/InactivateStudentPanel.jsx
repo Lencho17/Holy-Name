@@ -624,7 +624,7 @@ const InactivateStudentPanel = ({
                       <tr>
                         <td colSpan={7} className="px-4 py-14 text-center">
                           <div className="flex flex-col items-center justify-center gap-2 text-[#168A8C]">
-                            <FaRegFrown aria-hidden="true" className="text-5xl opacity-90" />
+                            <FaRegFrown aria-hidden="true" className="text-4xl opacity-90" />
                             <p className="text-base font-semibold">Sorry, No Record Found</p>
                           </div>
                         </td>

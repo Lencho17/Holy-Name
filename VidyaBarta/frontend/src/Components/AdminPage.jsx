@@ -92,21 +92,21 @@ const SidebarItem = ({ active, onClick, icon: Icon, label, defaultOpen = false, 
 
   if (children) {
     return (
-      <div className="mb-1">
+      <div className="mb-0.5">
         <button
           type="button"
           aria-expanded={isOpen}
           onClick={() => ReactSetIsOpen(!isOpen)}
-          className={"w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 " + (isActive || isOpen ? 'bg-primary/5 text-primary font-medium' : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface')}
+          className={"w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg transition-all duration-200 " + (isActive || isOpen ? 'bg-primary/5 text-primary font-medium' : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface')}
         >
-          <div className="flex items-center gap-3">
-            {Icon && <Icon aria-hidden="true" className={"text-lg " + (isActive || isOpen ? 'text-primary' : 'text-on-surface-variant')} />}
-            <span className="text-body-sm">{label}</span>
+          <div className="flex items-center gap-2.5">
+            {Icon && <Icon aria-hidden="true" className={"text-base " + (isActive || isOpen ? 'text-primary' : 'text-on-surface-variant')} />}
+            <span className="text-[13px] leading-snug">{label}</span>
           </div>
-          <FiChevronDown aria-hidden="true" className={"transition-transform duration-200 " + (isOpen ? 'rotate-180' : '')} />
+          <FiChevronDown aria-hidden="true" className={"text-sm transition-transform duration-200 " + (isOpen ? 'rotate-180' : '')} />
         </button>
         <div className={"overflow-hidden transition-all duration-300 " + (isOpen ? 'max-h-[1000px] opacity-100 mt-1' : 'max-h-0 opacity-0')}>
-          <div className="pl-11 pr-2 py-2 space-y-1 border-l-2 border-outline-variant ml-6">
+          <div className="pl-4 pr-1.5 py-1.5 space-y-0.5 border-l border-outline-variant ml-5">
             {children}
           </div>
         </div>
@@ -119,10 +119,10 @@ const SidebarItem = ({ active, onClick, icon: Icon, label, defaultOpen = false, 
       type="button"
       aria-current={isActive ? 'page' : undefined}
       onClick={onClick}
-      className={"w-full flex items-center gap-3 px-4 py-3 mb-1 rounded-xl transition-all duration-200 " + (isActive ? 'bg-primary text-white shadow-md shadow-primary/20 font-medium' : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface')}
+      className={"w-full flex items-center gap-2.5 px-3.5 py-2.5 mb-0.5 rounded-lg transition-all duration-200 " + (isActive ? 'bg-primary text-white shadow-sm shadow-primary/20 font-medium' : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface')}
     >
-      {Icon && <Icon aria-hidden="true" className="text-lg" />}
-      <span className="text-body-sm">{label}</span>
+      {Icon && <Icon aria-hidden="true" className="text-base" />}
+      <span className="text-[13px] leading-snug">{label}</span>
     </button>
   );
 };
@@ -132,7 +132,7 @@ const SubItem = ({ active, onClick, label }) => (
     type="button"
     aria-current={active ? 'page' : undefined}
     onClick={onClick}
-    className={"w-full text-left block py-2 px-3 text-body-sm rounded-lg transition-colors " + (active ? 'text-primary font-semibold bg-primary/5' : 'text-on-surface-variant hover:text-primary hover:bg-surface-variant/50')}
+    className={"w-full text-left block py-1.5 px-2.5 text-[13px] leading-snug rounded-md transition-colors " + (active ? 'text-primary font-semibold bg-primary/5' : 'text-on-surface-variant hover:text-primary hover:bg-surface-variant/50')}
   >
     {label}
   </button>
@@ -1774,11 +1774,11 @@ function AdminPage() {
     if (adminUser?.role !== 'developer') return null;
     
     return (
-      <div className="space-y-8 animate-fadeIn">
-        <header className="mb-8 flex justify-between items-center">
+      <div className="space-y-6 animate-fadeIn">
+        <header className="mb-6 flex justify-between items-center">
           <div>
-            <h2 className="text-3xl font-headline font-bold text-gray-800">System Activity Logs</h2>
-            <p className="text-gray-500 mt-2">Monitoring login activities and administrative actions across the portal.</p>
+            <h2 className="text-xl sm:text-2xl font-headline font-bold text-slate-900 mb-1">System Activity Logs</h2>
+            <p className="text-sm text-gray-500 mb-0">Monitoring login activities and administrative actions across the portal.</p>
           </div>
           <button 
             onClick={fetchActivities}
@@ -3067,7 +3067,7 @@ function AdminPage() {
                           <FaTrash size={12} />
                         </button>
                       </div>
-                      {item.isAlbumCover && <div className="absolute top-1 left-1 bg-yellow-400 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase">Cover</div>}
+                      {item.isAlbumCover && <div className="absolute top-1.5 left-1.5 bg-yellow-500 text-white text-[11px] font-bold px-2 py-0.5 rounded uppercase shadow-xs">Cover</div>}
                     </div>
                     {/* One line description input */}
                     <input 
@@ -4832,45 +4832,45 @@ function AdminPage() {
   };
 
   const renderAdminsTab = () => (
-    <div className="bg-white/80 backdrop-blur-xl p-10 rounded-[3rem] shadow-[0_30px_70px_rgba(0,0,0,0.06)] border border-white/50 relative overflow-hidden">
-      <div className="relative z-10 mb-10">
-        <h3 className="text-3xl font-black text-gray-900 tracking-tighter">Identity Management</h3>
-        <p className="text-xs font-black text-gray-400 uppercase tracking-[0.3em] mt-2">Manage privileged access and system administrators</p>
+    <div className="bg-white/90 backdrop-blur-xl p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+      <div className="relative z-10 mb-6">
+        <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mb-0">Identity Management</h3>
+        <p className="text-xs font-medium text-slate-500 mt-1 mb-0">Manage privileged access and system administrators</p>
       </div>
       
       {/* Pending Approvals Section */}
       {admins.filter(a => !a.isApproved).length > 0 && (
-        <div className="mb-12 bg-amber-50/50 p-8 rounded-xl border-2 border-dashed border-amber-200/50 animate-in fade-in slide-in-from-top-4 duration-700">
-          <div className="flex items-center justify-between mb-6">
-            <h4 className="font-black text-amber-800 flex items-center text-[10px] uppercase tracking-[0.2em]">
-              <div className="w-2 h-2 rounded-full bg-amber-500 animate-ping mr-3" />
+        <div className="mb-6 bg-amber-50/50 p-4 sm:p-5 rounded-xl border border-dashed border-amber-200 animate-in fade-in slide-in-from-top-4 duration-500">
+          <div className="flex items-center justify-between mb-4">
+            <h4 className="font-bold text-amber-800 flex items-center text-xs uppercase tracking-wider mb-0">
+              <div className="w-2 h-2 rounded-full bg-amber-500 animate-ping mr-2.5" />
               Pending Access Authorizations ({admins.filter(a => !a.isApproved).length})
             </h4>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {admins.filter(a => !a.isApproved).map(pending => (
-              <div key={pending._id} className="bg-white p-5 rounded-2xl shadow-xl shadow-amber-900/5 border border-amber-100 flex items-center justify-between group hover:scale-[1.02] transition-all duration-500">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-100 to-amber-50 text-amber-600 flex items-center justify-center font-black text-xl shadow-inner border border-amber-200/30">
+              <div key={pending._id} className="bg-white p-4 rounded-xl shadow-xs border border-amber-100 flex items-center justify-between gap-3 group transition-all">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-100 to-amber-50 text-amber-600 flex items-center justify-center font-bold text-base shadow-inner border border-amber-200/30 shrink-0">
                     {pending.name?.charAt(0) || pending.email?.charAt(0)}
                   </div>
-                  <div>
-                    <p className="font-black text-gray-900 text-sm tracking-tight">{pending.name}</p>
-                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1">{pending.email}</p>
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-900 text-sm tracking-tight truncate">{pending.name}</p>
+                    <p className="text-xs text-slate-500 font-medium truncate mt-0.5">{pending.email}</p>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 shrink-0">
                   <button 
                     onClick={() => handleApproveAdmin(pending._id)}
                     disabled={isAdminFormLoading}
-                    className="bg-green-600 hover:bg-green-700 text-white text-[10px] font-black uppercase px-3 py-2 rounded-lg transition-colors shadow-sm"
+                    className="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors shadow-xs"
                   >
                     Approve
                   </button>
                   <button 
                     onClick={() => handleRejectAdmin(pending._id)}
                     disabled={isAdminFormLoading}
-                    className="bg-white hover:bg-red-50 text-red-500 border border-red-100 text-[10px] font-black uppercase px-3 py-2 rounded-lg transition-colors"
+                    className="bg-white hover:bg-red-50 text-red-500 border border-red-200 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
                   >
                     Reject
                   </button>
@@ -5100,11 +5100,11 @@ function AdminPage() {
     };
 
     return (
-    <div className="bg-white/80 backdrop-blur-xl p-4 sm:p-6 md:p-10 rounded-2xl md:rounded-[3rem] shadow-[0_30px_70px_rgba(0,0,0,0.06)] border border-white/50 relative overflow-hidden">
-      <div className="relative z-10 mb-6 md:mb-10 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+    <div className="bg-white/90 backdrop-blur-xl p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+      <div className="relative z-10 mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
-          <h3 className="text-xl sm:text-2xl md:text-3xl font-black text-gray-900 tracking-tighter">System Audit Log</h3>
-          <p className="text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-[0.2em] sm:tracking-[0.3em] mt-1 sm:mt-2">Global activity monitor for all administrative access</p>
+          <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mb-0">System Audit Log</h3>
+          <p className="text-xs font-medium text-slate-500 mt-1 mb-0">Global activity monitor for all administrative access</p>
         </div>
         <div className="flex items-center gap-3">
           {selectedLogs.size > 0 && (
@@ -5217,22 +5217,22 @@ function AdminPage() {
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <p className="font-black text-gray-900 text-sm tracking-tight">{log.email}</p>
+                            <p className="font-bold text-slate-900 text-sm tracking-tight">{log.email}</p>
                             {log.onlineStatus?.isOnline ? (
-                              <span className="px-1.5 py-0.5 rounded-full text-[8px] font-black uppercase bg-green-100 text-green-600 tracking-wider">Online</span>
+                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">Online</span>
                             ) : log.onlineStatus?.lastActive && (
-                              <span className="text-[8px] font-bold text-gray-400">{formatTimeAgo(log.onlineStatus.lastActive)}</span>
+                              <span className="text-xs font-medium text-gray-400">{formatTimeAgo(log.onlineStatus.lastActive)}</span>
                             )}
                           </div>
-                          <p className="text-[9px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">
+                          <p className="text-xs text-gray-400 font-medium mt-0.5">
                             ID: {log.admin_id?.slice(0, 8)}...
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="bg-white/50 py-5 border-y border-gray-100 group-hover:bg-white transition-all">
+                    <td className="bg-white/50 py-4 border-y border-gray-100 group-hover:bg-white transition-all">
                       <div className="flex flex-col gap-1">
-                        <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest inline-block w-fit ${
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide inline-block w-fit ${
                           log.action === 'login' ? 'bg-green-100 text-green-700' : 
                           log.action === 'stealth_login' ? 'bg-purple-100 text-purple-700' :
                           log.action === 'logout' ? 'bg-amber-100 text-amber-700' :
@@ -5241,52 +5241,52 @@ function AdminPage() {
                           {log.action}
                         </span>
                         {log.sessionDuration != null && (
-                          <span className="text-[9px] font-bold text-gray-400 flex items-center gap-1">
-                            <FaClock size={8} /> {formatDuration(log.sessionDuration)}
+                          <span className="text-xs font-medium text-gray-500 flex items-center gap-1">
+                            <FaClock size={10} /> {formatDuration(log.sessionDuration)}
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="bg-white/50 py-5 border-y border-gray-100 group-hover:bg-white transition-all">
-                      <code className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-md">
+                    <td className="bg-white/50 py-4 border-y border-gray-100 group-hover:bg-white transition-all">
+                      <code className="text-xs font-semibold text-gray-600 bg-gray-100 px-2 py-1 rounded-md">
                         {log.ip_address || 'Unknown'}
                       </code>
                     </td>
-                    <td className="bg-white/50 py-5 border-y border-gray-100 group-hover:bg-white transition-all">
+                    <td className="bg-white/50 py-4 border-y border-gray-100 group-hover:bg-white transition-all">
                       <div className="flex items-center gap-2">
-                        <FaMapMarkerAlt size={10} className="text-red-400 shrink-0" />
+                        <FaMapMarkerAlt size={11} className="text-red-400 shrink-0" />
                         <div className="leading-tight">
-                          <p className="text-xs font-bold text-gray-700">{loc.city || 'Unknown'}</p>
+                          <p className="text-xs font-semibold text-gray-700">{loc.city || 'Unknown'}</p>
                           {loc.country && loc.country !== 'Local Machine' && (
-                            <p className="text-[9px] text-gray-400 font-medium">{loc.region ? `${loc.region}, ` : ''}{loc.country}</p>
+                            <p className="text-xs text-gray-400 font-medium">{loc.region ? `${loc.region}, ` : ''}{loc.country}</p>
                           )}
                           {loc.country === 'Local Machine' && (
-                            <p className="text-[9px] text-amber-500 font-bold">Development</p>
+                            <p className="text-xs text-amber-600 font-semibold">Development</p>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="bg-white/50 py-5 border-y border-gray-100 group-hover:bg-white transition-all">
+                    <td className="bg-white/50 py-4 border-y border-gray-100 group-hover:bg-white transition-all">
                       <div className="flex flex-col">
-                        <span className="text-xs font-bold text-gray-700">
+                        <span className="text-xs font-semibold text-gray-700">
                           {new Date(log.created_at).toLocaleDateString('en-GB').replace(/\//g, '-')}
                         </span>
-                        <span className="text-[10px] text-gray-400 font-medium">
+                        <span className="text-xs text-gray-400 font-medium">
                           {new Date(log.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                         </span>
                       </div>
                     </td>
-                    <td className={`bg-white/50 py-5 pr-8 ${isExpanded ? 'rounded-tr-[1.5rem]' : 'rounded-r-[1.5rem]'} border-y border-r border-gray-100 group-hover:bg-white transition-all`}>
+                    <td className={`bg-white/50 py-4 pr-5 ${isExpanded ? 'rounded-tr-xl' : 'rounded-r-xl'} border-y border-r border-gray-100 group-hover:bg-white transition-all`}>
                       <div className="flex items-center justify-end gap-3">
                         <div className="text-right leading-tight">
                           <div className="flex items-center justify-end gap-1.5 mb-0.5">
                             {getDeviceIcon(env.device)}
-                            <span className="text-[10px] font-bold text-gray-700">{env.browser || 'Unknown'}</span>
+                            <span className="text-xs font-semibold text-gray-700">{env.browser || 'Unknown'}</span>
                           </div>
-                          <p className="text-[9px] text-gray-400 font-medium">{env.os || 'Unknown'} · {env.device || 'Unknown'}</p>
+                          <p className="text-xs text-gray-400 font-medium">{env.os || 'Unknown'} · {env.device || 'Unknown'}</p>
                         </div>
                         <div className="text-gray-300 group-hover:text-gray-500 transition-colors ml-1">
-                          {isExpanded ? <FaChevronUp size={10} /> : <FaChevronDown size={10} />}
+                          {isExpanded ? <FaChevronUp size={11} /> : <FaChevronDown size={11} />}
                         </div>
                       </div>
                     </td>
@@ -5402,7 +5402,7 @@ function AdminPage() {
                                 <div className="w-full h-px bg-gray-50" />
                                 <div className="flex justify-between items-center">
                                   <span className="text-[10px] font-bold text-gray-400 uppercase">Action</span>
-                                  <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${
                                     log.action === 'login' ? 'bg-green-100 text-green-700' :
                                     log.action === 'stealth_login' ? 'bg-purple-100 text-purple-700' :
                                     log.action === 'logout' ? 'bg-amber-100 text-amber-700' :
@@ -5413,46 +5413,46 @@ function AdminPage() {
                                   <>
                                     <div className="w-full h-px bg-gray-50" />
                                     <div className="flex justify-between items-center">
-                                      <span className="text-[10px] font-bold text-gray-400 uppercase">Session Duration</span>
+                                      <span className="text-xs font-semibold text-gray-500">Session Duration</span>
                                       <span className="text-xs font-bold text-indigo-600">{formatDuration(log.sessionDuration)}</span>
                                     </div>
                                   </>
                                 )}
                                 <div className="w-full h-px bg-gray-50" />
                                 <div className="flex justify-between items-center">
-                                  <span className="text-[10px] font-bold text-gray-400 uppercase">Date</span>
+                                  <span className="text-xs font-semibold text-gray-500">Date</span>
                                   <span className="text-xs font-bold text-gray-800">
                                     {new Date(log.created_at).toLocaleDateString('en-GB').replace(/\//g, '-')}
                                   </span>
                                 </div>
                                 <div className="w-full h-px bg-gray-50" />
                                 <div className="flex justify-between items-center">
-                                  <span className="text-[10px] font-bold text-gray-400 uppercase">Time</span>
+                                  <span className="text-xs font-semibold text-gray-500">Time</span>
                                   <span className="text-xs font-bold text-gray-800">
                                     {new Date(log.created_at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}
                                   </span>
                                 </div>
                                 <div className="w-full h-px bg-gray-50" />
                                 <div className="flex justify-between items-center">
-                                  <span className="text-[10px] font-bold text-gray-400 uppercase">Admin ID</span>
-                                  <code className="text-[9px] font-bold text-gray-500 bg-gray-50 px-1.5 py-0.5 rounded">{log.admin_id || 'N/A'}</code>
+                                  <span className="text-xs font-semibold text-gray-500">Admin ID</span>
+                                  <code className="text-xs font-semibold text-gray-600 bg-gray-50 px-2 py-0.5 rounded">{log.admin_id || 'N/A'}</code>
                                 </div>
                               </div>
                             </div>
                           </div>
                           
                           {/* Activity Details */}
-                          <div className="mt-6 bg-white p-4 rounded-xl border border-gray-100">
-                            <p className="text-[9px] font-black text-gray-400 uppercase tracking-[0.15em] mb-2">Activity Details</p>
+                          <div className="mt-5 bg-white p-4 rounded-xl border border-gray-100">
+                            <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Activity Details</p>
                             <HumanReadableLog logText={log.user_agent} />
                           </div>
 
                           {/* Developer Controls */}
-                          <div className="mt-6 bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
-                            <h5 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                              <FaShieldAlt size={10} className="text-indigo-400" /> Developer Controls
+                          <div className="mt-5 bg-white p-4 sm:p-5 rounded-xl border border-gray-100 shadow-xs">
+                            <h5 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                              <FaShieldAlt size={12} className="text-indigo-500" /> Developer Controls
                             </h5>
-                            <div className="flex flex-wrap gap-3">
+                            <div className="flex flex-wrap gap-2.5">
                               {/* Force Logout */}
                               {log.onlineStatus?.isOnline && (
                                 <button
@@ -5470,9 +5470,9 @@ function AdminPage() {
                                       .catch(() => toast.error('Failed'));
                                     }
                                   }}
-                                  className="flex items-center gap-2 px-4 py-2.5 bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:shadow-md"
+                                  className="flex items-center gap-2 px-3.5 py-2 bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 rounded-lg text-xs font-semibold transition-all shadow-2xs"
                                 >
-                                  <FaPowerOff size={10} /> Force Logout
+                                  <FaPowerOff size={11} /> Force Logout
                                 </button>
                               )}
 
@@ -5496,9 +5496,9 @@ function AdminPage() {
                                       .catch(() => toast.error('Failed'));
                                     }
                                   }}
-                                  className="flex items-center gap-2 px-4 py-2.5 bg-orange-50 text-orange-600 hover:bg-orange-100 border border-orange-200 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:shadow-md"
+                                  className="flex items-center gap-2 px-3.5 py-2 bg-orange-50 text-orange-600 hover:bg-orange-100 border border-orange-200 rounded-lg text-xs font-semibold transition-all shadow-2xs"
                                 >
-                                  <FaBan size={10} /> Block IP
+                                  <FaBan size={11} /> Block IP
                                 </button>
                               ) : (
                                 <button
@@ -5519,16 +5519,16 @@ function AdminPage() {
                                       .catch(() => toast.error('Failed'));
                                     }
                                   }}
-                                  className="flex items-center gap-2 px-4 py-2.5 bg-green-50 text-green-600 hover:bg-green-100 border border-green-200 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:shadow-md"
+                                  className="flex items-center gap-2 px-3.5 py-2 bg-green-50 text-green-600 hover:bg-green-100 border border-green-200 rounded-lg text-xs font-semibold transition-all shadow-2xs"
                                 >
-                                  <FaUnlock size={10} /> Unblock IP
+                                  <FaUnlock size={11} /> Unblock IP
                                 </button>
                               )}
 
                               {/* Blocked badge */}
                               {log.isIpBlocked && (
-                                <span className="flex items-center gap-1.5 px-3 py-2.5 bg-red-100 text-red-700 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                                  <FaBan size={9} /> IP Blocked
+                                <span className="flex items-center gap-1.5 px-3 py-2 bg-red-100 text-red-700 rounded-lg text-xs font-semibold">
+                                  <FaBan size={11} /> IP Blocked
                                 </span>
                               )}
 
@@ -5552,9 +5552,9 @@ function AdminPage() {
                                       .catch(() => toast.error('Failed'));
                                     }
                                   }}
-                                  className="flex items-center gap-2 px-4 py-2.5 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:shadow-md"
+                                  className="flex items-center gap-2 px-3.5 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 rounded-lg text-xs font-semibold transition-all shadow-2xs"
                                 >
-                                  <FaUserTie size={10} /> Block User
+                                  <FaUserTie size={11} /> Block User
                                 </button>
                               ) : (
                                 <button
@@ -5575,16 +5575,16 @@ function AdminPage() {
                                       .catch(() => toast.error('Failed'));
                                     }
                                   }}
-                                  className="flex items-center gap-2 px-4 py-2.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:shadow-md"
+                                  className="flex items-center gap-2 px-3.5 py-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-semibold transition-all shadow-2xs"
                                 >
-                                  <FaUnlock size={10} /> Unblock User
+                                  <FaUnlock size={11} /> Unblock User
                                 </button>
                               )}
 
                               {/* User blocked badge */}
                               {log.isUserBlocked && (
-                                <span className="flex items-center gap-1.5 px-3 py-2.5 bg-rose-100 text-rose-700 rounded-xl text-[9px] font-black uppercase tracking-widest">
-                                  <FaUserTie size={9} /> User Suspended
+                                <span className="flex items-center gap-1.5 px-3 py-2 bg-rose-100 text-rose-700 rounded-lg text-xs font-semibold">
+                                  <FaUserTie size={11} /> User Suspended
                                 </span>
                               )}
                             </div>
@@ -5608,8 +5608,8 @@ function AdminPage() {
     return (
       <div className="space-y-6">
         <header className="mb-4">
-          <h2 className="text-2xl sm:text-3xl font-headline font-bold text-gray-800">Admission Management</h2>
-          <p className="text-gray-500 mt-1 sm:mt-2 text-sm">Manage student applications, customize the admission form, and set instructions.</p>
+          <h2 className="text-xl sm:text-2xl font-headline font-bold text-slate-900 mb-1">Admission Management</h2>
+          <p className="text-gray-500 mt-1 text-sm mb-0">Manage student applications, customize the admission form, and set instructions.</p>
         </header>
 
         <div className="bg-white p-2 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-2 mb-8 overflow-x-auto no-scrollbar">
@@ -6288,11 +6288,11 @@ function AdminPage() {
                               <div className="flex items-center gap-2">
                                 <span className="font-bold text-gray-800 text-sm">{field.label}</span>
                                 {field.required && <span className="text-red-500 font-bold text-xs">*</span>}
-                                {field.isSystemField && <span className="bg-blue-50 text-blue-600 text-[8px] px-1.5 py-0.5 rounded uppercase font-black tracking-widest border border-blue-100">System</span>}
+                                {field.isSystemField && <span className="bg-blue-50 text-blue-700 text-[11px] px-2 py-0.5 rounded font-semibold border border-blue-100">System</span>}
                               </div>
-                              <div className="flex items-center gap-3 mt-0.5">
-                                <span className="text-[10px] text-gray-400 font-mono uppercase">{field.name}</span>
-                                <span className="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">{field.type}</span>
+                              <div className="flex items-center gap-2.5 mt-1">
+                                <span className="text-xs text-gray-400 font-mono uppercase">{field.name}</span>
+                                <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{field.type}</span>
                               </div>
                             </div>
 
@@ -6499,7 +6499,7 @@ function AdminPage() {
             {selectedAppIds.length > 0 && (
               <button 
                 onClick={handleBulkDeleteAdmissions}
-                className="flex items-center gap-2 bg-red-500 text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg shadow-red-200 animate-in fade-in zoom-in"
+                className="flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-red-600 transition-all shadow-sm animate-in fade-in zoom-in"
               >
                 <FaTrash size={12} /> Delete ({selectedAppIds.length})
               </button>
@@ -6508,7 +6508,7 @@ function AdminPage() {
             <button 
               onClick={handleExportAdmissions}
               disabled={isExportingAdmissions || filteredApps.length === 0}
-              className="flex items-center gap-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-6 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest hover:shadow-xl hover:shadow-emerald-200 transition-all disabled:opacity-50 disabled:shadow-none shadow-lg shadow-emerald-100 whitespace-nowrap group"
+              className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:shadow-md transition-all disabled:opacity-50 disabled:shadow-none shadow-sm whitespace-nowrap group"
             >
               {isExportingAdmissions ? <FaSpinner className="animate-spin" /> : <FaDownload className="group-hover:translate-y-0.5 transition-transform" />}
               {isExportingAdmissions ? 'Exporting...' : (classFilter !== 'All' || statusFilter !== 'All') ? 'Export Filtered' : 'Export All'}
@@ -6522,8 +6522,8 @@ function AdminPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-gray-100 text-[10px] text-gray-400 font-black uppercase tracking-[0.2em]">
-                  <th className="pb-4">
+                <tr className="border-b border-gray-100 text-xs text-gray-500 font-semibold uppercase tracking-wider">
+                  <th className="pb-3.5">
                     <input 
                       type="checkbox" 
                       className="rounded-md border-gray-200 text-primary focus:ring-primary transition-all w-4 h-4 cursor-pointer"
@@ -6537,19 +6537,19 @@ function AdminPage() {
                       }}
                     />
                   </th>
-                  <th className="pb-4">S.N.</th>
-                  <th className="pb-4">Ref No.</th>
-                  <th className="pb-4">Student Details</th>
-                  <th className="pb-4">Class</th>
-                  <th className="pb-4">Applied Date</th>
-                  <th className="pb-4">Status</th>
-                  <th className="pb-4 text-right">Actions</th>
+                  <th className="pb-3.5">S.N.</th>
+                  <th className="pb-3.5">Ref No.</th>
+                  <th className="pb-3.5">Student Details</th>
+                  <th className="pb-3.5">Class</th>
+                  <th className="pb-3.5">Applied Date</th>
+                  <th className="pb-3.5">Status</th>
+                  <th className="pb-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredApps.map((app, index) => (
                   <tr key={app._id} className={`border-b border-gray-50/50 hover:bg-blue-50/20 transition-all group ${selectedAppIds.includes(app._id) ? 'bg-blue-50/50' : ''}`}>
-                    <td className="py-5">
+                    <td className="py-4">
                       <input 
                         type="checkbox" 
                         className="rounded-md border-gray-200 text-primary focus:ring-primary transition-all w-4 h-4 cursor-pointer"
@@ -6563,31 +6563,31 @@ function AdminPage() {
                         }}
                       />
                     </td>
-                    <td className="py-5 text-[11px] text-gray-400 font-bold tracking-wider">
+                    <td className="py-4 text-xs text-gray-500 font-semibold">
                       {String((appPage - 1) * 50 + index + 1).padStart(2, '0')}
                     </td>
-                    <td className="py-5">
-                       <span className="font-mono text-xs font-black text-blue-600 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">
+                    <td className="py-4">
+                       <span className="font-mono text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-md border border-blue-100">
                          {app.referenceNumber || app._id.slice(-6).toUpperCase()}
                        </span>
                     </td>
-                    <td className="py-5">
+                    <td className="py-4">
                       <div className="flex flex-col">
                         <span className="font-bold text-gray-900 text-sm group-hover:text-primary transition-colors">{app.studentName}</span>
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{app.contactNumber}</span>
+                        <span className="text-xs font-medium text-gray-500 mt-0.5">{app.contactNumber}</span>
                       </div>
                     </td>
-                    <td className="py-5">
+                    <td className="py-4">
                       <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1 rounded-full">{app.gradeApplied}</span>
                     </td>
-                    <td className="py-5">
+                    <td className="py-4">
                       <div className="flex items-center gap-2 text-gray-500">
-                         <FaClock size={10} className="text-gray-300" />
+                         <FaClock size={11} className="text-gray-300" />
                          <span className="text-xs font-medium">{new Date(app.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-').replace(/\//g, '-')}</span>
                       </div>
                     </td>
-                    <td className="py-5">
-                      <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] border-2 shadow-sm ${
+                    <td className="py-4">
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide border shadow-2xs ${
                         app.status === 'accepted' ? 'bg-green-50 text-green-700 border-green-100' :
                         app.status === 'rejected' ? 'bg-red-50 text-red-700 border-red-100' :
                         app.status === 'entrance-exam' ? 'bg-purple-50 text-purple-700 border-purple-100' :
@@ -6775,7 +6775,7 @@ function AdminPage() {
   const renderDashboard = () => (
     <>
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-6">
         {dashboardStats.map((stat, idx) => {
           const gradients = [
             'from-indigo-500 to-blue-600',
@@ -6790,36 +6790,36 @@ function AdminPage() {
             'shadow-fuchsia-100'
           ];
           const icons = [
-            <FaUsers size={20} />,
-            <FaClipboardList size={20} />,
-            <FaCheckCircle size={20} />,
-            <FaClock size={20} />
+            <FaUsers size={18} />,
+            <FaClipboardList size={18} />,
+            <FaCheckCircle size={18} />,
+            <FaClock size={18} />
           ];
           return (
             <div 
               key={idx} 
-              className="group relative bg-white rounded-xl p-7 border border-gray-100 shadow-[0_15px_40px_rgba(0,0,0,0.03)] hover:shadow-[0_25px_60px_rgba(0,0,0,0.08)] transition-all duration-500 hover:-translate-y-2 cursor-default overflow-hidden flex flex-col justify-between"
+              className="group relative bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 cursor-default overflow-hidden flex flex-col justify-between"
             >
-              <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${gradients[idx]} opacity-[0.03] rounded-bl-[5rem] group-hover:scale-125 transition-transform duration-700`} />
+              <div className={`absolute top-0 right-0 w-24 h-24 bg-gradient-to-br ${gradients[idx]} opacity-[0.04] rounded-bl-[4rem] group-hover:scale-125 transition-transform duration-500`} />
               
-              <div className="flex items-center justify-between mb-4">
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${gradients[idx]} flex items-center justify-center text-white shadow-xl ${shadowColors[idx]} group-hover:rotate-6 transition-all duration-500`}>
-                  {stat.icon && React.cloneElement(stat.icon, { size: 24, className: 'text-white drop-shadow-md' })}
+              <div className="flex items-center justify-between mb-3">
+                <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${gradients[idx]} flex items-center justify-center text-white shadow-md ${shadowColors[idx]} group-hover:rotate-3 transition-all duration-300`}>
+                  {stat.icon && React.cloneElement(stat.icon, { size: 18, className: 'text-white drop-shadow-xs' })}
                 </div>
                 <div className="flex flex-col items-end">
-                   <span className="text-[10px] font-black text-gray-300 uppercase tracking-[0.2em] mb-1">Live Status</span>
+                   <span className="text-xs font-semibold text-slate-400 mb-0.5">Live Status</span>
                    <div className="flex items-center gap-1.5">
                       <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-[9px] font-bold text-emerald-600 uppercase">Active</span>
+                      <span className="text-xs font-semibold text-emerald-600">Active</span>
                    </div>
                 </div>
               </div>
 
               <div>
-                <p className="text-gray-400 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{stat.label}</p>
+                <p className="text-slate-500 text-xs font-semibold mb-1">{stat.label}</p>
                 <div className="flex items-baseline gap-2">
-                  <h3 className="text-4xl font-black text-gray-900 tracking-tight">{stat.value}</h3>
-                  <span className="text-[10px] font-bold text-emerald-500">+12%</span>
+                  <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-0">{stat.value}</h3>
+                  <span className="text-xs font-semibold text-emerald-600">+12%</span>
                 </div>
               </div>
             </div>
@@ -6828,36 +6828,41 @@ function AdminPage() {
       </div>
 
       {/* Analytics Charts */}
-      <AdminDashboardCharts />
+      <AdminDashboardCharts
+        stats={serverStudentStats}
+        students={students}
+        activeClassList={activeClassList}
+        formatClassDisplay={formatClassGradeDisplay}
+      />
 
       {/* Recent Applications Table */}
-      <div className="bg-white/80 backdrop-blur-xl rounded-xl border border-white/50 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.05)] relative">
-        <div className="p-4 sm:p-6 md:p-8 border-b border-gray-100/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-6">
+      <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs relative">
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
           <div>
-            <h3 className="text-xl font-black text-gray-900 tracking-tight">Recent Activity</h3>
-            <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mt-1">Latest student admission requests</p>
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight mb-0">Recent Activity</h3>
+            <p className="text-xs font-medium text-slate-500 mt-0.5 mb-0">Latest student admission requests</p>
           </div>
-          <div className="relative w-full sm:w-80">
-            <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" size={14} />
+          <div className="relative w-full sm:w-72">
+            <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
             <input 
               type="text" 
               placeholder="Search activity..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 bg-gray-50 border-2 border-transparent rounded-2xl text-sm font-medium focus:outline-none focus:bg-white focus:border-primary/20 transition-all placeholder:text-gray-400"
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-primary/40 transition-all placeholder:text-slate-400"
             />
           </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[600px]">
             <thead>
-              <tr className="bg-gray-50/80">
-                <th className="px-6 py-3.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">App ID</th>
-                <th className="px-6 py-3.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Student Name</th>
-                <th className="px-6 py-3.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Grade</th>
-                <th className="px-6 py-3.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Date</th>
-                <th className="px-6 py-3.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3.5 text-[11px] font-semibold text-gray-400 uppercase tracking-wider text-right">Actions</th>
+              <tr className="bg-slate-50/80">
+                <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">App ID</th>
+                <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Student Name</th>
+                <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Grade</th>
+                <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
+                <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                <th className="px-5 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
@@ -7046,10 +7051,10 @@ function AdminPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {(stats || []).map((stat, index) => (
-             <div key={stat.id || index} className="group bg-white border border-gray-100 p-6 rounded-2xl hover:shadow-xl:shadow-none:shadow-none transition-all hover:-translate-y-1 relative overflow-hidden">
-               <div className="absolute top-0 left-0 w-2 h-full bg-gradient-to-b from-primary to-tertiary opacity-0 group-hover:opacity-100 transition-opacity" />
-               <div className="font-bold text-3xl text-gray-800 mb-1">{stat.value}</div>
-               <div className="text-gray-500 font-medium uppercase tracking-wider text-xs">{stat.label}</div>
+             <div key={stat.id || index} className="group bg-white border border-gray-100 p-5 rounded-2xl hover:shadow-md transition-all hover:-translate-y-0.5 relative overflow-hidden">
+               <div className="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-primary to-tertiary opacity-0 group-hover:opacity-100 transition-opacity" />
+               <div className="font-black text-2xl text-slate-900 mb-1">{stat.value}</div>
+               <div className="text-gray-500 font-semibold uppercase tracking-wider text-xs">{stat.label}</div>
                <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
                  <button 
                   onClick={() => {
@@ -7204,8 +7209,8 @@ function AdminPage() {
     return (
       <div className="space-y-8 animate-fadeIn">
         <header className="mb-4">
-          <h2 className="text-3xl font-headline font-bold text-gray-800">School Profile</h2>
-          <p className="text-gray-500 mt-2">Manage the core school information, branding, and contact details.</p>
+          <h2 className="text-xl sm:text-2xl font-headline font-bold text-slate-900 mb-1">School Profile</h2>
+          <p className="text-sm text-gray-500 mb-0">Manage the core school information, branding, and contact details.</p>
         </header>
 
         <section className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
@@ -7631,10 +7636,10 @@ function AdminPage() {
 
     return (
       <div className="space-y-8 animate-fadeIn">
-        <header className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <header className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h2 className="text-3xl font-headline font-bold text-gray-800">About Page Management</h2>
-            <p className="text-gray-500 mt-2">Manage all sections and details on the public About page.</p>
+            <h2 className="text-xl sm:text-2xl font-headline font-bold text-slate-900 mb-1">About Page Management</h2>
+            <p className="text-sm text-gray-500 mb-0">Manage all sections and details on the public About page.</p>
           </div>
           <button onClick={handleAboutSave} className="flex items-center gap-2 bg-green-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-green-700 shadow-md">
             <FaSave /> Save All Changes
@@ -7827,10 +7832,10 @@ function AdminPage() {
 
     return (
       <div className="space-y-8 animate-fadeIn">
-        <header className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <header className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h2 className="text-3xl font-headline font-bold text-gray-800">Courses Page Management</h2>
-            <p className="text-gray-500 mt-2">Manage streams, wings, and rules on the Courses page.</p>
+            <h2 className="text-xl sm:text-2xl font-headline font-bold text-slate-900 mb-1">Courses Page Management</h2>
+            <p className="text-sm text-gray-500 mb-0">Manage streams, wings, and rules on the Courses page.</p>
           </div>
           <button 
             onClick={handleCoursesSave} 
@@ -8063,8 +8068,8 @@ function AdminPage() {
           <>
           <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h2 className="text-3xl font-serif font-bold text-primary">Career Openings</h2>
-              <p className="text-gray-500">Manage job postings listed on the Careers page.</p>
+              <h2 className="text-xl sm:text-2xl font-serif font-bold text-primary mb-1">Career Openings</h2>
+              <p className="text-sm text-gray-500 mb-0">Manage job postings listed on the Careers page.</p>
             </div>
             <button 
               onClick={() => {
@@ -8072,7 +8077,7 @@ function AdminPage() {
                 setEditingJobId(null);
                 setCurrentJob({ title: '', department: 'Science', type: 'Full-Time', experience: '', qualifications: '', deadline: 'Open until filled' });
               }}
-              className="flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-xl font-bold hover:opacity-90 transition-all shadow-md transform hover:-translate-y-1 text-xs"
+              className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg font-semibold hover:opacity-90 transition-all shadow-sm text-xs"
             >
               <FaPlus /> Post Job Opening
             </button>
@@ -8185,19 +8190,19 @@ function AdminPage() {
                <FaSpinner className="animate-spin text-4xl text-primary opacity-50" />
              </div>
           ) : jobs.length === 0 ? (
-            <div className="col-span-full bg-white border-2 border-dashed border-gray-200 rounded-xl p-12 text-center text-gray-400">
-              <FaBriefcase className="text-5xl mx-auto mb-4 opacity-20" />
-              <p className="text-lg font-medium">No job vacancies posted yet.</p>
-              <p className="text-sm">Active openings will show up on the public careers page.</p>
+            <div className="col-span-full bg-white border border-dashed border-gray-200 rounded-xl p-10 text-center text-gray-400">
+              <FaBriefcase className="text-3xl mx-auto mb-3 opacity-25" />
+              <p className="text-base font-medium mb-1">No job vacancies posted yet.</p>
+              <p className="text-sm mb-0">Active openings will show up on the public careers page.</p>
             </div>
           ) : jobs.map(job => (
-            <div key={job._id} className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm hover:shadow-md transition-all flex justify-between items-start gap-4">
+            <div key={job._id} className="bg-white p-5 rounded-xl border border-gray-100 shadow-xs hover:shadow-md transition-all flex justify-between items-start gap-4">
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-3 mb-2">
-                  <span className="px-2 py-0.5 bg-amber-100 text-amber-700 rounded text-[10px] uppercase font-black">{job.department}</span>
-                  <span className="text-gray-400 text-xs">{job.type}</span>
+                <div className="flex items-center gap-2.5 mb-2">
+                  <span className="px-2 py-0.5 bg-amber-100 text-amber-700 rounded text-xs uppercase font-bold">{job.department}</span>
+                  <span className="text-gray-500 text-xs">{job.type}</span>
                 </div>
-                <h4 className="text-xl font-bold text-gray-800 truncate">{job.title}</h4>
+                <h4 className="text-lg font-bold text-gray-800 truncate mb-0">{job.title}</h4>
                 <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                   <div className="flex items-center text-gray-500">
                     <FaChalkboardTeacher className="mr-2 text-primary/50" /> {job.experience}
@@ -8320,9 +8325,9 @@ function AdminPage() {
   const renderEmeritusTab = () => {
     return (
       <div className="space-y-8 animate-fadeIn">
-        <header className="mb-8">
-          <h2 className="text-3xl font-headline font-bold text-gray-800">Alumestron Management</h2>
-          <p className="text-gray-500 mt-2">Manage the list of retired/deceased staff, teachers, and students.</p>
+        <header className="mb-6">
+          <h2 className="text-xl sm:text-2xl font-headline font-bold text-slate-900 mb-1">Alumestron Management</h2>
+          <p className="text-sm text-gray-500 mb-0">Manage the list of retired/deceased staff, teachers, and students.</p>
         </header>
 
         {/* Form Section */}
@@ -8448,28 +8453,28 @@ function AdminPage() {
                 <div className="flex items-center gap-4 mb-4">
                   <img src={member.photo || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150"} alt={member.name} className="w-16 h-16 rounded-full object-cover border-2 border-white shadow-sm" />
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-bold text-gray-800 truncate text-sm">{member.name}</h4>
-                    <p className="text-[10px] text-primary font-bold uppercase tracking-wider">{member.role} • {member.category}</p>
-                    <p className="text-[10px] text-gray-400 font-medium">
+                    <h4 className="font-bold text-gray-800 truncate text-sm mb-0.5">{member.name}</h4>
+                    <p className="text-xs text-primary font-semibold uppercase tracking-wide">{member.role} • {member.category}</p>
+                    <p className="text-xs text-gray-500 font-medium">
                       {member.status} {member.tenure ? `(${member.tenure})` : ''}
                     </p>
                     {member.status === 'Deceased' && (
-                      <p className="text-[9px] text-red-500 font-bold mt-0.5">Cause: {member.causeOfDeath}</p>
+                      <p className="text-xs text-red-600 font-semibold mt-0.5">Cause: {member.causeOfDeath}</p>
                     )}
                   </div>
                 </div>
-                <p className="text-[11px] text-gray-500 line-clamp-3 mb-4 italic bg-white/50 p-2 rounded-lg border border-gray-100">"{member.message || 'No message provided.'}"</p>
+                <p className="text-xs text-gray-500 line-clamp-3 mb-4 italic bg-white/50 p-2.5 rounded-lg border border-gray-100">"{member.message || 'No message provided.'}"</p>
                 <div className="flex gap-2 justify-end pt-3 border-t border-gray-200/50">
                   <button 
                     onClick={() => handleEditEmeritus(member, index)}
-                    className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest"
+                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center gap-1 text-xs font-semibold"
                     title="Edit"
                   >
                     <FaEdit /> Edit
                   </button>
                   <button 
                     onClick={() => handleDeleteEmeritus(index)}
-                    className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest"
+                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-1 text-xs font-semibold"
                     title="Delete"
                   >
                     <FaTrash /> Delete
@@ -8478,9 +8483,9 @@ function AdminPage() {
               </div>
             ))}
             {(!emeritus || emeritus.length === 0) && (
-              <div className="col-span-full py-12 text-center bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
-                <FaUserTie className="mx-auto text-5xl mb-4 text-gray-300" />
-                <p className="text-gray-500 font-medium">No legacy members found. Add one above!</p>
+              <div className="col-span-full py-10 text-center bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                <FaUserTie className="mx-auto text-3xl mb-3 text-gray-300" />
+                <p className="text-sm text-gray-500 font-medium mb-0">No legacy members found. Add one above!</p>
               </div>
             )}
           </div>
@@ -8506,17 +8511,17 @@ function AdminPage() {
     return (
       <div className="space-y-8 animate-fadeIn">
         <header className="mb-4">
-          <h2 className="text-3xl font-headline font-bold text-gray-800">Tender Management</h2>
-          <p className="text-gray-500 mt-2">Manage school tender notices and review vendor applications.</p>
+          <h2 className="text-xl sm:text-2xl font-headline font-bold text-slate-900 mb-1">Tender Management</h2>
+          <p className="text-sm text-gray-500 mb-0">Manage school tender notices and review vendor applications.</p>
         </header>
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
-            <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-xl shadow-inner"><FaGavel /></div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="bg-white p-5 rounded-xl shadow-xs border border-slate-200/80 flex items-center gap-3.5">
+            <div className="w-11 h-11 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-lg shadow-inner"><FaGavel /></div>
             <div>
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">Total Tenders</p>
-              <h4 className="text-2xl font-black text-gray-800">{tenders.length}</h4>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider leading-none mb-1">Total Tenders</p>
+              <h4 className="text-2xl font-black text-slate-900 mb-0">{tenders.length}</h4>
             </div>
           </div>
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
@@ -8702,22 +8707,22 @@ function AdminPage() {
                           <div className="text-[10px] font-bold text-gray-400 leading-tight truncate max-w-[150px]">For: {app.tenderId?.title || 'Unknown'}</div>
                           <div className="text-[10px] text-gray-300 mt-1">{new Date(app.createdAt).toLocaleDateString('en-GB').replace(/\//g, '-').replace(/\//g, '-')}</div>
                         </td>
-                        <td className="py-5">
+                        <td className="py-4">
                           <div className="font-bold text-gray-800 leading-tight uppercase text-xs">{app.companyName}</div>
-                          <div className="text-[10px] font-bold text-gray-400 mt-1">{app.contactPerson}</div>
+                          <div className="text-xs font-medium text-gray-500 mt-1">{app.contactPerson}</div>
                         </td>
-                        <td className="py-5">
-                          <div className="text-sm font-black text-primary">₹{Number(app.bidAmount).toLocaleString('en-IN')}</div>
+                        <td className="py-4">
+                          <div className="text-sm font-bold text-primary">₹{Number(app.bidAmount).toLocaleString('en-IN')}</div>
                           <div className="flex gap-1.5 mt-1.5">
-                            <a href={app.technicalProposalUrl} target="_blank" rel="noreferrer" className="text-[9px] font-black uppercase px-2 py-0.5 bg-blue-50 text-blue-500 rounded border border-blue-100 hover:bg-blue-500 hover:text-white transition-all">Tech</a>
-                            <a href={app.financialProposalUrl} target="_blank" rel="noreferrer" className="text-[9px] font-black uppercase px-2 py-0.5 bg-emerald-50 text-emerald-500 rounded border border-emerald-100 hover:bg-emerald-500 hover:text-white transition-all">Fin</a>
+                            <a href={app.technicalProposalUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold uppercase px-2 py-0.5 bg-blue-50 text-blue-600 rounded border border-blue-100 hover:bg-blue-600 hover:text-white transition-all">Tech</a>
+                            <a href={app.financialProposalUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold uppercase px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded border border-emerald-100 hover:bg-emerald-600 hover:text-white transition-all">Fin</a>
                           </div>
                         </td>
-                        <td className="py-5">
+                        <td className="py-4">
                           <select 
                             value={app.status} 
                             onChange={(e) => handleTenderAppStatus(app._id, e.target.value)}
-                            className={`text-[10px] font-black uppercase px-2.5 py-1.5 rounded-lg border-0 bg-gray-50 focus:ring-2 outline-none transition-all ${
+                            className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg border-0 bg-gray-50 focus:ring-2 outline-none transition-all ${
                               app.status === 'Awarded' ? 'text-emerald-700 ring-emerald-500/20' :
                               app.status === 'Rejected' ? 'text-red-700 ring-red-500/20' :
                               'text-amber-700 ring-amber-500/20'
@@ -8755,13 +8760,13 @@ function AdminPage() {
 
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-        <div className="bg-white rounded-[2.5rem] w-full max-w-2xl overflow-hidden shadow-2xl animate-slideUp">
-          <div className="bg-gray-50 px-8 py-6 border-b border-gray-100 flex justify-between items-center">
+        <div className="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl animate-slideUp">
+          <div className="bg-gray-50 px-6 py-4 border-b border-gray-100 flex justify-between items-center">
             <div>
-              <h3 className="text-2xl font-black text-gray-800 tracking-tight">Bid Details</h3>
-              <p className="text-xs font-bold text-emerald-600 uppercase tracking-widest mt-1">Ref: {app.referenceNumber}</p>
+              <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight mb-0">Bid Details</h3>
+              <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wider mt-1 mb-0">Ref: {app.referenceNumber}</p>
             </div>
-            <button onClick={() => setSelectedTenderApp(null)} className="w-10 h-10 flex items-center justify-center bg-white text-gray-400 rounded-2xl shadow-sm hover:text-red-500 hover:rotate-90 transition-all"><FaTimes /></button>
+            <button onClick={() => setSelectedTenderApp(null)} className="w-9 h-9 flex items-center justify-center bg-white text-gray-400 rounded-xl shadow-xs hover:text-red-500 transition-all"><FaTimes /></button>
           </div>
           
           <div className="p-8 max-h-[70vh] overflow-y-auto custom-scrollbar text-left">
@@ -8783,12 +8788,12 @@ function AdminPage() {
               </div>
 
               <div className="space-y-6">
-                <div className="bg-primary/5 p-6 rounded-xl border border-primary/10">
-                  <label className="text-[10px] font-black text-primary uppercase tracking-widest block mb-2">Total Bid Amount</label>
-                  <p className="text-3xl font-black text-primary">₹{Number(app.bidAmount).toLocaleString('en-IN')}</p>
+                <div className="bg-primary/5 p-5 rounded-xl border border-primary/10">
+                  <label className="text-xs font-semibold text-primary uppercase tracking-wider block mb-1.5">Total Bid Amount</label>
+                  <p className="text-2xl font-black text-primary mb-0">₹{Number(app.bidAmount).toLocaleString('en-IN')}</p>
                 </div>
                 <div>
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-2">Documents</label>
+                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-2">Documents</label>
                   <div className="grid grid-cols-2 gap-3">
                     <a href={app.technicalProposalUrl} target="_blank" rel="noreferrer" className="flex flex-col items-center justify-center p-4 bg-blue-50 text-blue-600 rounded-2xl border border-blue-100 hover:bg-blue-600 hover:text-white transition-all group">
                       <FaFileUpload className="text-xl mb-2" />
@@ -8829,10 +8834,10 @@ function AdminPage() {
 
     return (
       <div className="space-y-8 animate-fadeIn">
-        <header className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <header className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
-            <h2 className="text-3xl font-headline font-bold text-gray-800">FAQs Management</h2>
-            <p className="text-gray-500 mt-2">Manage the Frequently Asked Questions displayed on the contact page.</p>
+            <h2 className="text-xl sm:text-2xl font-headline font-bold text-slate-900 mb-1">FAQs Management</h2>
+            <p className="text-sm text-gray-500 mb-0">Manage the Frequently Asked Questions displayed on the contact page.</p>
           </div>
           <button 
             onClick={handleSaveFaqs} 
@@ -9132,8 +9137,8 @@ function AdminPage() {
     return (
       <div className="space-y-6">
         <header className="mb-4">
-          <h2 className="text-3xl font-headline font-bold text-gray-800">School Profile & Homepage</h2>
-          <p className="text-gray-500 mt-2">Manage your core school information and the contents of your public homepage.</p>
+          <h2 className="text-xl sm:text-2xl font-headline font-bold text-slate-900 mb-1">School Profile & Homepage</h2>
+          <p className="text-sm text-gray-500 mb-0">Manage your core school information and the contents of your public homepage.</p>
         </header>
 
         {/* Inner Tabs Navigation */}
@@ -9209,28 +9214,28 @@ function AdminPage() {
       <aside 
         className={`fixed lg:sticky top-0 h-screen bg-surface flex flex-col z-50 overflow-hidden transition-all duration-300 ease-in-out ${
           isSidebarOpen 
-            ? 'w-72 translate-x-0 border-r border-outline-variant shadow-lg lg:shadow-none' 
-            : 'w-72 -translate-x-full border-r border-outline-variant lg:w-0 lg:translate-x-0 lg:border-r-0'
+            ? 'w-64 translate-x-0 border-r border-outline-variant shadow-lg lg:shadow-none' 
+            : 'w-64 -translate-x-full border-r border-outline-variant lg:w-0 lg:translate-x-0 lg:border-r-0'
         }`}
       >
-        <div className="w-72 flex flex-col h-full shrink-0">
-          <div className="p-6 flex items-center justify-center border-b border-outline-variant gap-3 shrink-0">
-            <div className="w-10 h-10 rounded-full flex items-center justify-center border border-primary/20 overflow-hidden bg-white shrink-0 shadow-sm">
+        <div className="w-64 flex flex-col h-full shrink-0">
+          <div className="px-4 py-3.5 flex items-center justify-center border-b border-outline-variant gap-2.5 shrink-0">
+            <div className="w-9 h-9 rounded-full flex items-center justify-center border border-primary/20 overflow-hidden bg-white shrink-0 shadow-xs">
               {schoolProfile?.logo ? (
                 <img src={schoolProfile.logo} alt="School Logo" className="w-full h-full object-contain p-1" />
               ) : (
-                <FaGraduationCap className="text-primary text-lg" />
+                <FaGraduationCap className="text-primary text-base" />
               )}
             </div>
             <div className="flex flex-col justify-center items-start overflow-hidden min-w-0 flex-1">
-              <h2 className="text-sm font-bold text-neutral leading-none tracking-wide mb-1 truncate w-full" title={schoolProfile?.name || "School"}>
+              <h2 className="text-sm font-bold text-slate-900 leading-tight mb-0.5 truncate w-full" title={schoolProfile?.name || "School"}>
                 {schoolProfile?.name || "School"}
               </h2>
-              <span className="text-[10px] text-primary/80 font-bold uppercase tracking-[0.2em] leading-none">Admin Console</span>
+              <span className="text-xs text-primary/80 font-semibold uppercase tracking-wider leading-none">Admin Console</span>
             </div>
           </div>
           
-          <nav aria-label="Admin Console Navigation" className="flex-1 overflow-y-auto p-4 custom-scrollbar">
+          <nav aria-label="Admin Console Navigation" className="flex-1 overflow-y-auto p-3 custom-scrollbar">
             {adminUser?.role === 'developer' && (
                <SidebarItem active={activeTab === 'activity'} onClick={() => navigateToTab('activity')} icon={FiMonitor} label="Activity Logs" />
             )}
@@ -9340,16 +9345,16 @@ function AdminPage() {
       </aside>
 
       <main className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-        <header className="h-20 bg-surface border-b border-outline-variant flex items-center justify-between px-6 shrink-0 shadow-sm">
+        <header className="min-h-16 py-2.5 bg-surface border-b border-outline-variant flex items-center justify-between px-4 sm:px-6 shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
             <button 
               type="button"
-              className="text-on-surface-variant hover:text-primary p-2.5 rounded-xl hover:bg-surface-variant/80 transition-all duration-200 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="text-on-surface-variant hover:text-primary p-2 rounded-lg hover:bg-surface-variant/80 transition-all duration-200 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary/20"
               onClick={toggleSidebar}
               title={isSidebarOpen ? "Hide sidebar menu" : "Show sidebar menu"}
               aria-label="Toggle sidebar menu"
             >
-              <FiMenu className="text-2xl" />
+              <FiMenu className="text-xl" />
             </button>
 
             {!isSidebarOpen && (
@@ -9361,10 +9366,10 @@ function AdminPage() {
                     <FaGraduationCap className="text-primary text-sm" />
                   )}
                 </div>
-                <span className="text-sm font-bold text-neutral truncate max-w-[200px] xl:max-w-xs">
+                <span className="text-sm font-bold text-slate-900 truncate max-w-[200px] xl:max-w-xs">
                   {schoolProfile?.name || "School"}
                 </span>
-                <span className="text-[10px] text-primary font-bold uppercase tracking-wider bg-primary/10 px-2 py-0.5 rounded-md">
+                <span className="text-xs text-primary font-semibold uppercase tracking-wider bg-primary/10 px-2 py-0.5 rounded-md">
                   Admin
                 </span>
               </div>
@@ -9373,19 +9378,20 @@ function AdminPage() {
           
           <div className="flex-1" />
           
-          <div className="flex items-center gap-4 sm:gap-6">
+          <div className="flex items-center gap-3 sm:gap-5">
             
             {/* SaaS SuperAdmin Platform Notification Bell */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setIsPlatformNotifOpen(!isPlatformNotifOpen)}
-                className="relative p-2.5 rounded-xl text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors focus:outline-none"
+                className="relative p-2 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors focus:outline-none"
                 title="VidyaBarta Platform Alerts"
+                aria-label="Platform Broadcasts"
               >
                 <FaBell size={18} />
                 {unreadSchoolNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md animate-pulse">
+                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[11px] font-bold px-1.5 min-w-5 h-5 rounded-full flex items-center justify-center shadow-sm">
                     {unreadSchoolNotifCount > 9 ? '9+' : unreadSchoolNotifCount}
                   </span>
                 )}
@@ -9398,11 +9404,11 @@ function AdminPage() {
                     className="fixed inset-0 z-40" 
                     onClick={() => setIsPlatformNotifOpen(false)}
                   />
-                  <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-scale-in">
-                    <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-slate-50">
+                  <div className="absolute right-0 mt-2.5 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200/80 overflow-hidden z-50 animate-scale-in">
+                    <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between bg-slate-50">
                       <div className="flex items-center gap-2">
-                        <span className="font-black text-gray-900 text-sm">Platform Broadcasts</span>
-                        <span className="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">
+                        <span className="font-bold text-slate-900 text-sm">Platform Broadcasts</span>
+                        <span className="text-xs font-semibold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">
                           VidyaBarta SaaS
                         </span>
                       </div>
@@ -9438,20 +9444,20 @@ function AdminPage() {
                                 !n.is_read ? 'bg-blue-50/40' : ''
                               }`}
                             >
-                              <div className="flex items-center justify-between gap-1 mb-1">
-                                <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded ${
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
                                   isCritical ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
                                 }`}>
                                   {n.category || 'Platform Notice'}
                                 </span>
-                                <span className="text-[10px] text-gray-400">
+                                <span className="text-xs text-slate-400 shrink-0">
                                   {new Date(n.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
                                 </span>
                               </div>
-                              <p className={`text-xs ${!n.is_read ? 'font-black text-gray-900' : 'font-semibold text-gray-700'}`}>
+                              <p className={`text-sm ${!n.is_read ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'}`}>
                                 {n.title}
                               </p>
-                              <p className="text-[11px] text-gray-500 line-clamp-2 mt-1 leading-relaxed">
+                              <p className="text-xs text-slate-500 line-clamp-2 mt-1 leading-relaxed">
                                 {n.message}
                               </p>
                             </div>
@@ -9477,37 +9483,38 @@ function AdminPage() {
               )}
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               <div className="text-right hidden sm:block">
-                <p className="text-body-sm font-semibold text-neutral">{adminUser?.name || 'Admin User'}</p>
-                <p className="text-label-sm text-on-surface-variant">{adminUser?.email || ''}</p>
+                <p className="text-xs sm:text-sm font-semibold text-slate-900 leading-tight">{adminUser?.name || 'Admin User'}</p>
+                <p className="text-xs text-slate-500 leading-tight mt-0.5">{adminUser?.email || ''}</p>
               </div>
-              <div className="w-10 h-10 rounded-full bg-primary-container text-primary flex items-center justify-center font-bold shadow-inner uppercase">
+              <div className="w-9 h-9 rounded-full bg-primary-container text-primary flex items-center justify-center text-xs font-bold shadow-inner uppercase">
                 {getInitials(adminUser?.name)}
               </div>
             </div>
             <button 
               onClick={handleLogout}
-              className="px-4 py-2 text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors border border-red-100 shadow-sm"
+              className="px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors border border-red-100 shadow-xs"
             >
               Logout
             </button>
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-4 lg:p-8 bg-slate-50">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-50">
+          <div className="max-w-[1600px] mx-auto w-full">
           <Suspense fallback={<AdminSectionFallback />}>
 
           {/* Urgent Platform Alert Banner from SuperAdmin */}
           {activePlatformBanner && (
-            <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-indigo-700 text-white shadow-lg flex items-center justify-between gap-4 animate-fade-in">
+            <div className="mb-5 p-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-indigo-700 text-white shadow-md flex items-center justify-between gap-4 animate-fade-in">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-white shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center text-white shrink-0">
                   <FaBullhorn />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="bg-white/25 px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider">
+                    <span className="bg-white/25 px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider">
                       Platform Announcement
                     </span>
                     <span className="text-xs font-bold text-white/90">
@@ -9647,20 +9654,75 @@ function AdminPage() {
             <TeachersManager apiUrl={API_URL} token={localStorage.getItem('adminToken')} />
           )}
           {activeTab === 'students' && (
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80">
               {/* Header and Controls */}
-              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 border-b pb-4">
-                <div className="flex flex-col sm:flex-row items-center gap-4 w-full lg:w-auto">
-                  <h3 className="text-xl font-bold text-gray-800">Student Directory</h3>
+              <div className="flex flex-col gap-3 mb-5 pb-4 border-b border-slate-100">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-0">Student Directory</h3>
 
-                  <div className="flex flex-wrap items-center bg-gray-100 p-1 rounded-lg border border-gray-200 shadow-2xs gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button 
+                      onClick={() => setShowGlobalSearchModal(true)}
+                      className="flex items-center gap-1.5 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-indigo-700 transition-all shadow-xs whitespace-nowrap"
+                    >
+                      <FaSearch className="text-[11px]" /> Global Search
+                    </button>
+                    <button 
+                      onClick={() => {
+                        const defaultClass = activeClassList.length > 0 ? activeClassList[0].name : 'I';
+                        const targetClass = studentClassFilter || defaultClass;
+                        const secs = resolveSectionsForClass(targetClass);
+                        setNewStudentForm(createInitialStudentForm({
+                          classLevel: targetClass,
+                          section: studentSectionFilter || secs[0] || 'A',
+                        }));
+                        setShowAddStudentModal(true);
+                      }}
+                      className="flex items-center gap-1.5 bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-blue-700 transition-all shadow-xs whitespace-nowrap cursor-pointer"
+                    >
+                      <FaPlus className="text-[11px]" /> Add Student
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={() => setShowStudentBulkPanel(!showStudentBulkPanel)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-xs whitespace-nowrap cursor-pointer ${
+                        showStudentBulkPanel
+                          ? 'bg-blue-50 text-blue-700 border border-blue-300'
+                          : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      }`}
+                      title={showStudentBulkPanel ? "Hide Bulk Upload" : "Upload Students from CSV/Excel"}
+                    >
+                      <FaFileUpload className="text-[11px]" />
+                      <span>{showStudentBulkPanel ? 'Hide Bulk Upload' : 'Bulk Upload'}</span>
+                    </button>
+                    <button 
+                      type="button"
+                      onClick={() => setShowPromoteSessionModal(true)}
+                      className="flex items-center gap-1.5 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-indigo-700 transition-all shadow-xs whitespace-nowrap cursor-pointer"
+                      title="Promote active students to the next academic session"
+                    >
+                      <FaGraduationCap className="text-xs" /> Promote Session
+                    </button>
+                    <button 
+                      onClick={handleExportStudents}
+                      disabled={isExportingStudents || students.length === 0}
+                      className="flex items-center gap-1.5 bg-slate-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-slate-800 transition-all shadow-xs whitespace-nowrap disabled:opacity-50"
+                    >
+                      {isExportingStudents ? <FaSpinner className="animate-spin text-xs" /> : <FaDownload className="text-[11px]" />}
+                      Export
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-lg border border-slate-200 gap-1">
                     <button
                       type="button"
                       onClick={() => setStudentDirectoryViewMode('summary')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                         studentDirectoryViewMode === 'summary'
-                          ? 'bg-[#1E5E8A] text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
+                          ? 'bg-[#1E5E8A] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Class Summary
@@ -9674,10 +9736,10 @@ function AdminPage() {
                         }
                         setStudentDirectoryViewMode('classList');
                       }}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                         studentDirectoryViewMode === 'classList'
-                          ? 'bg-[#1E5E8A] text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
+                          ? 'bg-[#1E5E8A] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Class Student List
@@ -9688,10 +9750,10 @@ function AdminPage() {
                         setStudentViewStatus('active');
                         setStudentDirectoryViewMode('updateName');
                       }}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                         studentDirectoryViewMode === 'updateName'
-                          ? 'bg-[#1E5E8A] text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
+                          ? 'bg-[#1E5E8A] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Find & Update Name
@@ -9699,10 +9761,10 @@ function AdminPage() {
                     <button
                       type="button"
                       onClick={() => setStudentDirectoryViewMode('importModule')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                         studentDirectoryViewMode === 'importModule'
-                          ? 'bg-[#1E5E8A] text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
+                          ? 'bg-[#1E5E8A] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Import Module
@@ -9710,10 +9772,10 @@ function AdminPage() {
                     <button
                       type="button"
                       onClick={() => setStudentDirectoryViewMode('sendToDropbox')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                         studentDirectoryViewMode === 'sendToDropbox'
-                          ? 'bg-[#1E5E8A] text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
+                          ? 'bg-[#1E5E8A] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Send to Dropbox
@@ -9721,10 +9783,10 @@ function AdminPage() {
                     <button
                       type="button"
                       onClick={() => setStudentDirectoryViewMode('inactivate')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                         studentDirectoryViewMode === 'inactivate'
-                          ? 'bg-[#B91C2B] text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
+                          ? 'bg-[#B91C2B] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Inactivate Student
@@ -9732,10 +9794,10 @@ function AdminPage() {
                     <button
                       type="button"
                       onClick={() => setStudentDirectoryViewMode('duplicates')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                         studentDirectoryViewMode === 'duplicates'
-                          ? 'bg-[#1E5E8A] text-white shadow-xs'
-                          : 'text-gray-600 hover:text-gray-900'
+                          ? 'bg-[#1E5E8A] text-white shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       Duplicate Records
@@ -9745,7 +9807,7 @@ function AdminPage() {
                   <select 
                     value={studentViewStatus}
                     onChange={(e) => setStudentViewStatus(e.target.value)}
-                    className="border border-gray-300 rounded-lg p-2 font-semibold text-gray-700 bg-gray-50 focus:ring-2 focus:ring-primary outline-none text-xs"
+                    className="border border-slate-300 rounded-lg px-3 py-1.5 font-semibold text-slate-700 bg-slate-50 focus:ring-2 focus:ring-primary outline-none text-xs"
                   >
                     <option value="active">Active Students</option>
                     <option value="not_progressed">Not Progressed Students</option>
@@ -9753,59 +9815,6 @@ function AdminPage() {
                     <option value="prev_session">Active Session (Prev Session)</option>
                     <option value="all">All Students (Legacy)</option>
                   </select>
-                </div>
-                
-                <div className="flex items-center gap-4 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0">
-                  <button 
-                    onClick={() => setShowGlobalSearchModal(true)}
-                    className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-indigo-700 transition-all shadow-sm whitespace-nowrap"
-                  >
-                    <FaSearch /> Global Student Search
-                  </button>
-                  <button 
-                    onClick={() => {
-                      const defaultClass = activeClassList.length > 0 ? activeClassList[0].name : 'I';
-                      const targetClass = studentClassFilter || defaultClass;
-                      const secs = resolveSectionsForClass(targetClass);
-                      setNewStudentForm(createInitialStudentForm({
-                        classLevel: targetClass,
-                        section: studentSectionFilter || secs[0] || 'A',
-                      }));
-                      setShowAddStudentModal(true);
-                    }}
-                    className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition-all shadow-sm whitespace-nowrap cursor-pointer"
-                  >
-                    <FaPlus /> Add Student
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => setShowStudentBulkPanel(!showStudentBulkPanel)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all shadow-sm whitespace-nowrap cursor-pointer ${
-                      showStudentBulkPanel
-                        ? 'bg-blue-50 text-blue-700 border border-blue-300'
-                        : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                    }`}
-                    title={showStudentBulkPanel ? "Hide Bulk Upload" : "Upload Students from CSV/Excel"}
-                  >
-                    <FaFileUpload />
-                    <span>{showStudentBulkPanel ? 'Hide Bulk Upload' : 'Bulk Upload Students'}</span>
-                  </button>
-                  <button 
-                    type="button"
-                    onClick={() => setShowPromoteSessionModal(true)}
-                    className="flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-indigo-700 transition-all shadow-sm whitespace-nowrap cursor-pointer"
-                    title="Promote active students to the next academic session"
-                  >
-                    <FaGraduationCap /> Promote Session
-                  </button>
-                  <button 
-                    onClick={handleExportStudents}
-                    disabled={isExportingStudents || students.length === 0}
-                    className="flex items-center gap-2 bg-slate-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-slate-700 transition-all shadow-sm whitespace-nowrap disabled:opacity-50"
-                  >
-                    {isExportingStudents ? <FaSpinner className="animate-spin" /> : <FaDownload />}
-                    Export
-                  </button>
                 </div>
               </div>
 
@@ -11580,24 +11589,24 @@ function AdminPage() {
           {/* Inquiry Detail/Reply Modal */}
           {inquiryReplyModal.open && inquiryReplyModal.inquiry && (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fadeIn" onClick={() => setInquiryReplyModal({ open: false, inquiry: null, reply: '', status: '' })}>
-              <div className="bg-white rounded-2xl sm:rounded-[2.5rem] shadow-2xl max-w-2xl w-full overflow-hidden animate-slideUp" onClick={e => e.stopPropagation()}>
-                <div className="bg-gray-50 px-4 sm:px-8 py-4 sm:py-6 border-b border-gray-100 flex justify-between items-center">
+              <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden animate-slideUp" onClick={e => e.stopPropagation()}>
+                <div className="bg-gray-50 px-5 sm:px-6 py-4 border-b border-gray-100 flex justify-between items-center">
                   <div>
-                    <h3 className="text-2xl font-black text-gray-800 tracking-tight">Inquiry Details</h3>
-                    <p className="text-xs font-bold text-primary uppercase tracking-widest mt-1">Tracking ID: {inquiryReplyModal.inquiry.trackingNumber}</p>
+                    <h3 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight mb-0">Inquiry Details</h3>
+                    <p className="text-xs font-semibold text-primary uppercase tracking-wider mt-1 mb-0">Tracking ID: {inquiryReplyModal.inquiry.trackingNumber}</p>
                   </div>
-                  <button onClick={() => setInquiryReplyModal({ open: false, inquiry: null, reply: '', status: '' })} className="w-10 h-10 flex items-center justify-center bg-white text-gray-400 rounded-2xl shadow-sm hover:text-red-500 hover:rotate-90 transition-all"><FaTimes /></button>
+                  <button onClick={() => setInquiryReplyModal({ open: false, inquiry: null, reply: '', status: '' })} className="w-9 h-9 flex items-center justify-center bg-white text-gray-400 rounded-xl shadow-xs hover:text-red-500 transition-all"><FaTimes /></button>
                 </div>
 
-                <div className="p-4 sm:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar text-left">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                <div className="p-5 sm:p-6 max-h-[70vh] overflow-y-auto custom-scrollbar text-left">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div className="space-y-4">
                       <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Sender Name</label>
-                        <p className="text-lg font-black text-gray-800">{inquiryReplyModal.inquiry.name}</p>
+                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-1">Sender Name</label>
+                        <p className="text-base font-bold text-slate-900 mb-0">{inquiryReplyModal.inquiry.name}</p>
                       </div>
                       <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest block mb-1">Contact Info</label>
+                        <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-1">Contact Info</label>
                         <p className="text-sm font-bold text-gray-700">{inquiryReplyModal.inquiry.phone || 'No phone'}</p>
                         <p className="text-sm text-gray-500">{inquiryReplyModal.inquiry.email || 'No email'}</p>
                       </div>
@@ -11985,18 +11994,18 @@ function AdminPage() {
           })()}
 
           {activeTab === 'jobApplications' && (adminUser?.role === 'principal' || adminUser?.role === 'developer') && (
-            <div className="bg-white/80 backdrop-blur-xl p-4 sm:p-6 md:p-8 rounded-2xl md:rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white/50 relative overflow-hidden">
-              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 sm:gap-6 mb-6 sm:mb-8">
+            <div className="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80 relative overflow-hidden">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
                 <div>
-                  <h3 className="text-2xl font-black text-gray-900 tracking-tight">Recruitment Console</h3>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mt-1">Review and process faculty job applications</p>
+                  <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mb-0">Recruitment Console</h3>
+                  <p className="text-xs font-medium text-slate-500 mt-1 mb-0">Review and process faculty job applications</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 w-full lg:w-auto">
+                <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
                   <div className="relative group">
                     <select 
                       value={jobStatusFilter} 
                       onChange={(e) => setJobStatusFilter(e.target.value)}
-                      className="appearance-none text-[11px] font-black uppercase tracking-wider border-2 border-gray-100 rounded-xl px-4 py-2.5 pr-10 focus:ring-4 focus:ring-primary/10 focus:border-primary outline-none bg-white transition-all cursor-pointer hover:border-gray-200"
+                      className="appearance-none text-xs font-semibold border border-gray-200 rounded-lg px-3.5 py-2 pr-9 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white transition-all cursor-pointer hover:border-gray-300"
                     >
                       <option value="All">All Status</option>
                       <option value="pending">Pending</option>
@@ -12005,27 +12014,27 @@ function AdminPage() {
                       <option value="hired">Hired</option>
                       <option value="rejected">Rejected</option>
                     </select>
-                    <FaAngleDown className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none group-hover:text-primary transition-colors" size={10} />
+                    <FaAngleDown className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none group-hover:text-primary transition-colors" size={11} />
                   </div>
 
                   {selectedJobAppIds.length > 0 && (
                     <button 
                       onClick={handleBulkDeleteJobs}
-                      className="flex items-center gap-2 bg-red-500 text-white px-5 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest hover:bg-red-600 transition-all shadow-lg shadow-red-200 animate-in fade-in zoom-in"
+                      className="flex items-center gap-2 bg-red-500 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-red-600 transition-all shadow-sm animate-in fade-in zoom-in"
                     >
                       <FaTrash size={12} /> Delete ({selectedJobAppIds.length})
                     </button>
                   )}
 
-                  <div className="hidden lg:flex items-center gap-2 px-4 py-2 bg-gray-50 rounded-xl border border-gray-100">
-                     <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Total Active:</span>
-                     <span className="text-xs font-black text-primary">{filteredJobApps.length}</span>
+                  <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-200">
+                     <span className="text-xs font-semibold text-gray-500">Active:</span>
+                     <span className="text-xs font-bold text-primary">{filteredJobApps.length}</span>
                   </div>
 
                   <button 
                     onClick={handleExportJobs}
                     disabled={isExportingJobs || jobApplications.length === 0}
-                    className="flex items-center gap-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-6 py-2.5 rounded-xl text-[11px] font-black uppercase tracking-widest hover:shadow-xl hover:shadow-emerald-200 transition-all disabled:opacity-50 disabled:shadow-none shadow-lg shadow-emerald-100 whitespace-nowrap group"
+                    className="flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 text-white px-4 py-2 rounded-lg text-xs font-semibold hover:shadow-md transition-all disabled:opacity-50 disabled:shadow-none shadow-sm whitespace-nowrap group"
                   >
                     {isExportingJobs ? <FaSpinner className="animate-spin" /> : <FaDownload className="group-hover:translate-y-0.5 transition-transform" />}
                     {isExportingJobs ? 'Export to Excel' : 'Export to Excel'}
@@ -12047,8 +12056,8 @@ function AdminPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left">
                     <thead>
-                      <tr className="border-b border-gray-100 text-[10px] text-gray-400 font-black uppercase tracking-[0.2em]">
-                        <th className="pb-4">
+                      <tr className="border-b border-gray-100 text-xs text-gray-500 font-semibold uppercase tracking-wider">
+                        <th className="pb-3.5">
                           <input 
                             type="checkbox" 
                             className="rounded-md border-gray-200 text-primary focus:ring-primary transition-all w-4 h-4 cursor-pointer"
@@ -12062,19 +12071,19 @@ function AdminPage() {
                             }}
                           />
                         </th>
-                        <th className="pb-4 font-semibold">S.N.</th>
-                        <th className="pb-4 px-2">Ref No.</th>
-                        <th className="pb-4">Candidate Information</th>
-                        <th className="pb-4">Expertise</th>
-                        <th className="pb-4">Experience</th>
-                        <th className="pb-4">Status</th>
-                        <th className="pb-4 text-right">Actions</th>
+                        <th className="pb-3.5 font-semibold">S.N.</th>
+                        <th className="pb-3.5 px-2">Ref No.</th>
+                        <th className="pb-3.5">Candidate Information</th>
+                        <th className="pb-3.5">Expertise</th>
+                        <th className="pb-3.5">Experience</th>
+                        <th className="pb-3.5">Status</th>
+                        <th className="pb-3.5 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
                       {filteredJobApps.map((app, index) => (
                         <tr key={app._id} className={`border-b border-gray-50/50 hover:bg-blue-50/20 transition-all group ${selectedJobAppIds.includes(app._id) ? 'bg-blue-50/50' : ''}`}>
-                          <td className="py-5">
+                          <td className="py-4">
                             <input 
                               type="checkbox" 
                               className="rounded-md border-gray-200 text-primary focus:ring-primary transition-all w-4 h-4 cursor-pointer"
@@ -12088,29 +12097,29 @@ function AdminPage() {
                               }}
                             />
                           </td>
-                          <td className="py-5 text-[11px] text-gray-400 font-bold tracking-wider">{String(index + 1).padStart(2, '0')}</td>
-                          <td className="py-5 px-2">
-                             <span className="font-mono text-xs font-black text-blue-600 bg-blue-50 px-2 py-1 rounded-lg border border-blue-100">
+                          <td className="py-4 text-xs text-gray-500 font-semibold">{String(index + 1).padStart(2, '0')}</td>
+                          <td className="py-4 px-2">
+                             <span className="font-mono text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-md border border-blue-100">
                                {app.referenceNumber}
                              </span>
                           </td>
-                          <td className="py-5">
+                          <td className="py-4">
                             <div className="flex flex-col">
                               <span className="font-bold text-gray-900 text-sm group-hover:text-primary transition-colors">{app.fullName}</span>
-                              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{app.email}</span>
+                              <span className="text-xs font-medium text-gray-500 mt-0.5">{app.email}</span>
                             </div>
                           </td>
-                          <td className="py-5">
+                          <td className="py-4">
                             <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1 rounded-full">{app.qualification}</span>
                           </td>
-                          <td className="py-5">
+                          <td className="py-4">
                             <div className="flex items-center gap-2 text-gray-500">
-                               <FaBriefcase size={10} className="text-gray-300" />
+                               <FaBriefcase size={11} className="text-gray-300" />
                                <span className="text-xs font-medium">{app.totalExperience}</span>
                             </div>
                           </td>
-                          <td className="py-5">
-                            <span className={`px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] border-2 shadow-sm ${
+                          <td className="py-4">
+                            <span className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide border shadow-2xs ${
                               app.status === 'shortlisted' ? 'bg-blue-50 text-blue-700 border-blue-100' :
                               app.status === 'rejected' ? 'bg-red-50 text-red-700 border-red-100' :
                               'bg-amber-50 text-amber-700 border-amber-100'
@@ -12191,18 +12200,18 @@ function AdminPage() {
                     <img src={selectedJobApp.photo} alt="Candidate" className="w-32 h-32 rounded-2xl object-cover border-4 border-white shadow-xl" />
                   )}
                   <div className="flex-1">
-                    <h3 className="text-3xl font-bold text-gray-900 mb-2">{selectedJobApp.fullName}</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm">
-                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">Email</span> <span className="font-medium">{selectedJobApp.email}</span></p>
-                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">Phone</span> <span className="font-medium">{selectedJobApp.phone}</span></p>
-                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">DOB / Age</span> <span className="font-medium">{selectedJobApp.dob} ({selectedJobApp.age} Years)</span></p>
-                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">Gender</span> <span className="font-medium capitalize">{selectedJobApp.gender}</span></p>
-                      <p><span className="text-gray-400 font-bold uppercase text-[10px] block">Caste / Religion</span> <span className="font-medium uppercase">{selectedJobApp.caste} / {selectedJobApp.religion}</span></p>
+                    <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">{selectedJobApp.fullName}</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
+                      <p className="mb-0"><span className="text-gray-500 font-semibold uppercase text-xs block">Email</span> <span className="font-medium">{selectedJobApp.email}</span></p>
+                      <p className="mb-0"><span className="text-gray-500 font-semibold uppercase text-xs block">Phone</span> <span className="font-medium">{selectedJobApp.phone}</span></p>
+                      <p className="mb-0"><span className="text-gray-500 font-semibold uppercase text-xs block">DOB / Age</span> <span className="font-medium">{selectedJobApp.dob} ({selectedJobApp.age} Years)</span></p>
+                      <p className="mb-0"><span className="text-gray-500 font-semibold uppercase text-xs block">Gender</span> <span className="font-medium capitalize">{selectedJobApp.gender}</span></p>
+                      <p className="mb-0"><span className="text-gray-500 font-semibold uppercase text-xs block">Caste / Religion</span> <span className="font-medium uppercase">{selectedJobApp.caste} / {selectedJobApp.religion}</span></p>
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
                   {/* Left Column: Details */}
                   <div className="space-y-8">
                     <section>
@@ -12919,6 +12928,7 @@ function AdminPage() {
           </div>
         )}
           </Suspense>
+          </div>
 
       </div>
     </main>

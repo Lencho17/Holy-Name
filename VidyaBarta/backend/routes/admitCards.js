@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
 const { protectAnyStaff, protectStudent } = require('../middleware/auth');
-const { getEquivalentClasses } = require('../utils/classMapping');
+const { listStudentsForClass, getCentralStudentById } = require('../services/centralStudentService');
 const {
   getVerificationUrl,
   generateSecureQRToken,
@@ -112,19 +112,12 @@ router.get('/exams/:examId/classes', protectAnyStaff, async (req, res) => {
       });
     }
 
-    // Get distinct class levels and sections from students table
-    let studentsQuery = supabase
-      .from('students')
-      .select('grade, section')
-      .order('grade', { ascending: true });
-
-    if (school_id) studentsQuery = studentsQuery.eq('school_id', school_id);
-    if (exam.class_level) {
-      studentsQuery = studentsQuery.eq('grade', exam.class_level);
-    }
-
-    const { data: studentsList, error: stErr } = await studentsQuery;
-    if (stErr) throw stErr;
+    // Get distinct class levels and sections from centralized student directory
+    const studentsList = await listStudentsForClass(supabase, {
+      schoolId: school_id,
+      classLevel: exam.class_level || null,
+      columns: 'grade, section',
+    });
 
     const classSectionMap = {};
     (studentsList || []).forEach((st) => {
@@ -190,20 +183,13 @@ router.get('/exams/:examId/students', protectAnyStaff, async (req, res) => {
     // 2. Validate Routine status on the backend
     const routineValidation = await validateExamRoutine(examId, school_id || exam.school_id, class_level);
 
-    // 3. Fetch enrolled students with tenant isolation
-    const equivClasses = getEquivalentClasses(class_level);
-    let studentsQuery = supabase
-      .from('students')
-      .select('id, student_name, admission_id, roll_number, grade, section, guardian_name, contact_number, school_id')
-      .in('grade', equivClasses)
-      .order('roll_number', { ascending: true })
-      .order('student_name', { ascending: true });
-
-    if (school_id) studentsQuery = studentsQuery.or(`school_id.eq.${school_id},school_id.is.null`);
-    if (section) studentsQuery = studentsQuery.in('section', [String(section).toUpperCase().trim(), String(section).toLowerCase().trim()]);
-
-    const { data: students, error: stErr } = await studentsQuery;
-    if (stErr) throw stErr;
+    // 3. Fetch enrolled students from centralized directory with tenant isolation
+    const students = await listStudentsForClass(supabase, {
+      schoolId: school_id,
+      classLevel: class_level,
+      section,
+      columns: 'id, student_name, admission_id, roll_number, grade, section, guardian_name, contact_number, school_id',
+    });
 
     // 4. Fetch existing admit card records for this exam
     let cardsQuery = supabase
@@ -346,22 +332,18 @@ router.post('/bulk-release', protectAnyStaff, async (req, res) => {
       });
     }
 
-    // 2. Fetch candidate students directly from DB
-    const candidateEquivClasses = getEquivalentClasses(class_level);
-    let studentsQuery = supabase
-      .from('students')
-      .select('id, student_name, grade, section, school_id')
-      .in('grade', candidateEquivClasses);
-
-    if (school_id) studentsQuery = studentsQuery.or(`school_id.eq.${school_id},school_id.is.null`);
-    if (section) studentsQuery = studentsQuery.in('section', [String(section).toUpperCase().trim(), String(section).toLowerCase().trim()]);
+    // 2. Fetch candidate students from centralized directory
+    let students = await listStudentsForClass(supabase, {
+      schoolId: school_id,
+      classLevel: class_level,
+      section,
+      columns: 'id, student_name, grade, section, school_id',
+    });
 
     if (mode === 'selected_students' && Array.isArray(studentIds) && studentIds.length > 0) {
-      studentsQuery = studentsQuery.in('id', studentIds);
+      const targetSet = new Set(studentIds);
+      students = students.filter((s) => targetSet.has(s.id));
     }
-
-    const { data: students, error: stErr } = await studentsQuery;
-    if (stErr) throw stErr;
 
     if (!students || students.length === 0) {
       return res.status(404).json({
@@ -747,12 +729,9 @@ router.get('/verify/:token', async (req, res) => {
       });
     }
 
-    // Fetch minimal public verification details
-    const { data: student } = await supabase
-      .from('students')
-      .select('student_name, roll_number, grade, section')
-      .eq('id', card.student_id)
-      .single();
+    // Fetch minimal public verification details from centralized student record
+    const unifiedStudent = await getCentralStudentById(supabase, card.student_id, { schoolId: card.school_id });
+    const student = unifiedStudent?.merged || null;
 
     const { data: exam } = await supabase
       .from('exams')

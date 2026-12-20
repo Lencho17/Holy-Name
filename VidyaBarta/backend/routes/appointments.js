@@ -3,6 +3,7 @@ const router = express.Router();
 const supabase = require('../config/supabase');
 const { protect } = require('../middleware/auth');
 const { upload, uploadToCloudinary } = require('../middleware/upload');
+const { findCentralStudentByIdentifier } = require('../services/centralStudentService');
 
 // @route   GET /api/appointments/slots
 // @desc    Get available time slots for a specific date (Public)
@@ -94,15 +95,15 @@ router.post('/', upload.fields([
     let status = 'Pending';
     let isAutoAccepted = false;
 
-    // Check GR number for parents to auto-accept
+    // Check GR number for parents via centralized directory to auto-accept
     if (category === 'Parent' && gr_number) {
-      const { data: studentMatch } = await supabase
-        .from('students')
-        .select('*')
-        .eq('admission_id', gr_number)
-        .maybeSingle();
-      
-      if (studentMatch) {
+      const matches = await findCentralStudentByIdentifier(supabase, {
+        identifier: gr_number,
+        schoolId: req.body?.school_id || undefined,
+        includeAuthSecret: false,
+      });
+
+      if (matches && matches.length > 0) {
         status = 'Approved';
         isAutoAccepted = true;
       }

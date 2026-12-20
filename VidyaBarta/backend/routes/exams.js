@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { protect, protectAnyStaff, protectAnyUser } = require('../middleware/auth');
 const supabase = require('../config/supabase');
+const { parseStudentClass } = require('../utils/classMapping');
+const { listStudentsForClass } = require('../services/centralStudentService');
 
 // Get all exams (scoped by school_id)
 router.get('/', protectAnyStaff, async (req, res) => {
@@ -1360,22 +1362,15 @@ router.get('/marksheets/class-data', protectAnyStaff, async (req, res) => {
       return res.status(400).json({ message: 'class_level is required' });
     }
 
-    // 1. Fetch Students for the class
-    const parts = class_level.trim().split(' ');
-    let stuQuery = supabase
-      .from('students')
-      .select('*')
-      .eq('grade', parts[0]);
-
-    if (parts[1]) {
-      stuQuery = stuQuery.eq('section', parts[1]);
-    }
-    if (school_id) {
-      stuQuery = stuQuery.eq('school_id', school_id);
-    }
-
-    const { data: studentsData, error: stuErr } = await stuQuery;
-    if (stuErr) throw stuErr;
+    // 1. Fetch Students from centralized directory preserving multi-word classes
+    const parsedClass = parseStudentClass({ grade: class_level, section: '' });
+    const hasEmbeddedSec = parsedClass.classLevel && parsedClass.classLevel !== String(class_level).trim();
+    const studentsData = await listStudentsForClass(supabase, {
+      schoolId: school_id,
+      classLevel: hasEmbeddedSec ? parsedClass.classLevel : class_level,
+      section: hasEmbeddedSec ? parsedClass.section : null,
+      columns: '*',
+    });
 
     const students = (studentsData || []).sort((a, b) => {
       const rA = parseInt(a.roll_number, 10);

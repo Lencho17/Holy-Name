@@ -2,7 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
 const supabase = require('../config/supabase');
-const { getEquivalentClasses } = require('../utils/classMapping');
+const { parseStudentClass } = require('../utils/classMapping');
+const { listStudentsForClass } = require('../services/centralStudentService');
 
 // --- STUDENT ATTENDANCE ---
 
@@ -11,35 +12,39 @@ const { getEquivalentClasses } = require('../utils/classMapping');
 // @access  Private (Admin)
 router.get('/students', protect, async (req, res) => {
   try {
-    const { date, grade, section } = req.query; // we assume 'grade' maps to class_level in students table
-    
-    // First, fetch students in the grade
-    let studentsQuery = supabase.from('students').select('id, student_name, admission_id, grade, section');
-    
-    if (req.user && req.user.school_id) {
-      studentsQuery = studentsQuery.or(`school_id.eq.${req.user.school_id},school_id.is.null`);
+    const { date, grade } = req.query;
+    let section = req.query.section;
+    let classLevel = grade;
+
+    if (!section && classLevel) {
+      const parsed = parseStudentClass({ grade: classLevel, section: '' });
+      if (parsed.classLevel && parsed.classLevel !== String(classLevel).trim()) {
+        classLevel = parsed.classLevel;
+        section = parsed.section;
+      }
     }
 
-    if (grade) {
-      const equivalents = getEquivalentClasses(grade);
-      studentsQuery = studentsQuery.in('grade', equivalents);
+    const students = await listStudentsForClass(supabase, {
+      schoolId: req.user?.school_id,
+      classLevel,
+      section,
+      statuses: ['active'],
+      columns: 'id, student_name, admission_id, grade, section, roll_number',
+    });
+
+    let attendanceData = [];
+    if (students.length > 0 && date) {
+      const { data: attRows, error: attError } = await supabase
+        .from('student_attendance')
+        .select('*')
+        .eq('date', date)
+        .in('student_id', students.map((s) => s.id));
+      if (attError) throw attError;
+      attendanceData = attRows || [];
     }
 
-    if (section) {
-      studentsQuery = studentsQuery.in('section', [String(section).toUpperCase().trim(), String(section).toLowerCase().trim()]);
-    }
-
-    const { data: students, error: studentsError } = await studentsQuery;
-    if (studentsError) throw studentsError;
-
-    // Then, fetch attendance for those students on that date
-    let attQuery = supabase.from('student_attendance').select('*').eq('date', date);
-    const { data: attendanceData, error: attError } = await attQuery;
-    if (attError) throw attError;
-
-    // Merge them
-    const result = (students || []).map(st => {
-      const att = (attendanceData || []).find(a => a.student_id === st.id);
+    const result = students.map((st) => {
+      const att = attendanceData.find((a) => a.student_id === st.id);
       return {
         ...st,
         attendance_status: att ? att.status : 'Not Marked',
@@ -59,16 +64,32 @@ router.get('/students', protect, async (req, res) => {
 // @access  Private (Admin)
 router.post('/students', protect, async (req, res) => {
   try {
-    const { date, attendance } = req.body; 
-    // attendance: array of { student_id, status }
-    
-    // In Supabase we can do upsert if there's a unique constraint on (student_id, date)
-    const upsertData = attendance.map(a => ({
+    const { date, attendance } = req.body;
+    if (!date || !Array.isArray(attendance) || attendance.length === 0) {
+      return res.status(400).json({ message: 'Date and attendance entries are required' });
+    }
+
+    const requestedIds = [...new Set(attendance.map((a) => a.student_id).filter(Boolean))];
+    if (req.user?.school_id && requestedIds.length > 0) {
+      const { data: allowedStudents, error: chkErr } = await supabase
+        .from('students')
+        .select('id')
+        .in('id', requestedIds)
+        .eq('school_id', req.user.school_id);
+      if (chkErr) throw chkErr;
+      const allowedSet = new Set((allowedStudents || []).map((s) => s.id));
+      const unauthorized = requestedIds.some((id) => !allowedSet.has(id));
+      if (unauthorized) {
+        return res.status(403).json({ message: 'Forbidden: cross-school attendance update rejected' });
+      }
+    }
+
+    const upsertData = attendance.map((a) => ({
       student_id: a.student_id,
       date,
       status: a.status
     }));
-    
+
     const { data, error } = await supabase
       .from('student_attendance')
       .upsert(upsertData, { onConflict: 'student_id,date' })

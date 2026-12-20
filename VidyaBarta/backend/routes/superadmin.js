@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const { protect, authorize } = require('../middleware/auth');
 const { upload, uploadToCloudinary } = require('../middleware/upload');
 const { CANONICAL_CLASSES, seedDefaultSubjectsForSchool } = require('../utils/defaultClassSubjects');
+const { listCentralStudents } = require('../services/centralStudentService');
 
 const router = express.Router();
 
@@ -414,18 +415,28 @@ router.get('/schools/:id/id-cards-data', protect, async (req, res) => {
     if (req.user.role !== 'developer' && req.user.role !== 'superadmin') return res.status(403).json({ message: 'Forbidden' });
     const { id } = req.params;
     
-    // Fetch students
-    const { data: rawStudents, error: studentError } = await supabase
-      .from('students')
-      .select('id, student_name, admission_id, roll_number, grade, section, blood_group, guardian_name, contact_number, address, date_of_birth')
-      .or(`school_id.eq.${id},school_id.is.null`);
-    if (studentError) throw studentError;
+    // Fetch students from unified 3-part centralized directory
+    const { data: rawStudents } = await listCentralStudents(supabase, {
+      schoolId: id,
+      status: 'all',
+      all: true,
+    });
 
-    const students = (rawStudents || []).map(s => ({
-      ...s,
+    const students = (rawStudents || []).map((s) => ({
+      id: s.id,
+      student_name: s.student_name,
+      admission_id: s.admission_id,
+      roll_number: s.roll_number,
+      grade: s.grade,
+      section: s.section,
+      blood_group: s.blood_group,
+      guardian_name: s.guardian_name,
+      contact_number: s.contact_number,
+      address: s.address,
+      date_of_birth: s.date_of_birth,
       class_name: s.grade,
       dob: s.date_of_birth,
-      photo_url: null
+      photo_url: s.photo_url || null,
     }));
 
     // Fetch staff

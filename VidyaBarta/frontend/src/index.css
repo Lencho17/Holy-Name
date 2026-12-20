@@ -885,3 +885,19 @@
     background-color: CanvasText;
   }
 }
+
+/* Native top-layer modal scroll containment and deferred validation cues */
+dialog.udise-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.udise-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.udise-form input:user-invalid,
+.udise-form select:user-invalid {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}

@@ -159,9 +159,59 @@ function parseStudentClass(studentOrGrade, sectionInput) {
   };
 }
 
+/**
+ * Canonical class_code normalizer mirroring Postgres public.normalize_class_code().
+ * Produces deterministic keys such as "IV", "NURSERY", "KG-I", "XI-SCIENCE", "XII-COM".
+ */
+function normalizeClassCode(rawGrade) {
+  if (!rawGrade) return null;
+  let clean = String(rawGrade).trim();
+  if (!clean) return null;
+
+  clean = clean.replace(/^(?:Class|Grade|Std|Standard)\s+/i, '').trim();
+
+  const parenMatch = clean.match(/^(.*?)\s*\(\s*([A-Za-z]{1,2})\s*\)\s*$/);
+  if (parenMatch && parenMatch[1].trim()) {
+    clean = parenMatch[1].trim();
+  } else {
+    const trailingMatch = clean.match(/^(.*?)[\s-]+([A-Za-z])$/);
+    if (trailingMatch) {
+      const head = trailingMatch[1].replace(/[\s-]+$/, '').trim();
+      const candidate = trailingMatch[2].toUpperCase();
+      const isPrefixedRoman =
+        CLASS_PREFIX_ONLY_RE.test(head) && ROMAN_AMBIGUOUS_SINGLE_RE.test(candidate);
+      if (head && !isPrefixedRoman) {
+        clean = head;
+      }
+    }
+  }
+
+  clean = clean.replace(/\s+/g, ' ').toUpperCase();
+
+  if (['PPE-NURSERY', ...nurseryVariants].includes(clean)) return 'NURSERY';
+  if (kg1Variants.includes(clean)) return 'KG-I';
+  if (kg2Variants.includes(clean)) return 'KG-II';
+  if (lkgVariants.includes(clean)) return 'LKG';
+  if (ukgVariants.includes(clean)) return 'UKG';
+
+  const streamMatch = clean.match(/^([0-9]{1,2}|XI|XII)[\s-]+(SCIENCE|SCI|ARTS|COMMERCE|COM)$/);
+  if (streamMatch) {
+    let head = streamMatch[1];
+    let tail = streamMatch[2];
+    if (head === '11') head = 'XI';
+    else if (head === '12') head = 'XII';
+    if (tail === 'SCI') tail = 'SCIENCE';
+    else if (tail === 'COMMERCE') tail = 'COM';
+    return `${head}-${tail}`;
+  }
+
+  return arabicToRoman[clean] || clean;
+}
+
 module.exports = {
   romanToArabic,
   arabicToRoman,
   getEquivalentClasses,
   parseStudentClass,
+  normalizeClassCode,
 };

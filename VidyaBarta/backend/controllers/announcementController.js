@@ -1,6 +1,6 @@
 const supabase = require('../config/supabase');
-const { getEquivalentClasses } = require('../utils/classMapping');
 const { sendEmail } = require('../utils/mailer');
+const { listStudentsForClass } = require('../services/centralStudentService');
 
 /**
  * Helper to fetch matching students based on filters:
@@ -12,48 +12,38 @@ const { sendEmail } = require('../utils/mailer');
  */
 async function getMatchingStudents(schoolId, filters = {}) {
   const { class_level, section, fee_status, search, student_ids } = filters;
+  const normalizedClassFilter =
+    class_level && String(class_level).trim().toLowerCase() !== 'all' && String(class_level).trim() !== ''
+      ? class_level
+      : null;
+  const normalizedSectionFilter =
+    section && String(section).trim().toLowerCase() !== 'all' && String(section).trim() !== ''
+      ? section
+      : null;
 
-  let query = supabase
-    .from('students')
-    .select('id, student_name, admission_id, grade, section, email, contact_number, admission_fee_paid, enrollment_status, school_id')
-    .neq('enrollment_status', 'deleted');
+  let filtered = await listStudentsForClass(supabase, {
+    schoolId,
+    classLevel: normalizedClassFilter,
+    section: normalizedSectionFilter,
+    columns: 'id, student_name, admission_id, grade, section, email, contact_number, admission_fee_paid, enrollment_status, school_id',
+  });
 
-  if (schoolId) {
-    query = query.or(`school_id.eq.${schoolId},school_id.is.null`);
-  }
+  filtered = filtered.filter((s) => s.enrollment_status !== 'deleted');
 
-  // Filter by explicit student IDs if provided
   if (Array.isArray(student_ids) && student_ids.length > 0) {
-    query = query.in('id', student_ids);
+    const idSet = new Set(student_ids);
+    filtered = filtered.filter((s) => idSet.has(s.id));
   }
 
-  // Filter by search string
   if (search && search.trim()) {
-    const s = search.trim();
-    query = query.or(`student_name.ilike.%${s}%,admission_id.ilike.%${s}%,email.ilike.%${s}%`);
+    const needle = search.trim().toLowerCase();
+    filtered = filtered.filter(
+      (s) =>
+        String(s.student_name || '').toLowerCase().includes(needle) ||
+        String(s.admission_id || '').toLowerCase().includes(needle) ||
+        String(s.email || '').toLowerCase().includes(needle)
+    );
   }
-
-  // Filter by Class Level
-  if (class_level && String(class_level).trim().toLowerCase() !== 'all' && String(class_level).trim() !== '') {
-    const variants = getEquivalentClasses(class_level);
-    const orClauses = [];
-    variants.forEach(v => {
-      orClauses.push(`grade.eq."${v}"`);
-      orClauses.push(`grade.ilike."${v} %"`);
-      orClauses.push(`grade.ilike."Class ${v}%"`);
-    });
-    query = query.or(orClauses.join(','));
-  }
-
-  // Filter by Section
-  if (section && String(section).trim().toLowerCase() !== 'all' && String(section).trim() !== '') {
-    query = query.or(`section.eq."${section}",grade.ilike."% ${section}"`);
-  }
-
-  const { data: students, error } = await query;
-  if (error) throw error;
-
-  let filtered = students || [];
 
   // Filter by Fee Status
   if (fee_status && fee_status !== 'all') {

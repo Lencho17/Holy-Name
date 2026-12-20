@@ -5,6 +5,11 @@ const jwt = require('jsonwebtoken');
 const supabase = require('../config/supabase');
 const { protectStudent } = require('../middleware/auth');
 const { sendEmail } = require('../utils/mailer');
+const {
+  findCentralStudentByIdentifier,
+  getCentralStudentById,
+  updateCentralStudent,
+} = require('../services/centralStudentService');
 
 // @route   GET /api/student-auth/schools
 // @desc    Get list of active schools for login dropdown
@@ -36,14 +41,14 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ message: 'Please provide roll number, password, and select a school' });
     }
 
-    // Find students by email or admission_id (case-insensitive)
-    const { data: students, error } = await supabase
-      .from('students')
-      .select('*')
-      .or(`email.ilike."${rollNumber.trim()}",admission_id.eq."${rollNumber.trim()}"`)
-      .or(`school_id.eq.${schoolId},school_id.is.null`);
+    // Find matching students (with auth secret from Common DB) then hydrate unified 3-part state
+    const students = await findCentralStudentByIdentifier(supabase, {
+      identifier: rollNumber,
+      schoolId,
+      includeAuthSecret: true,
+    });
 
-    if (error || !students || students.length === 0) {
+    if (!students || students.length === 0) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
@@ -80,18 +85,16 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    const student = matchedStudent;
+    const unified = await getCentralStudentById(supabase, matchedStudent.id);
+    const student = unified?.merged || matchedStudent;
 
-    // Check Readmission Inactive Logic
+    // Check Readmission Inactive Logic (syncing across Common + Academic Parts)
     if (student.enrollment_status !== 'inactive' && !student.admission_fee_paid && student.readmission_deadline) {
       const deadlineDate = new Date(student.readmission_deadline);
       const currentDate = new Date();
       // If deadline has passed (start of the day after deadline)
       if (currentDate > new Date(deadlineDate.getTime() + 24 * 60 * 60 * 1000)) {
-        await supabase
-          .from('students')
-          .update({ enrollment_status: 'inactive' })
-          .eq('id', student.id);
+        await updateCentralStudent(supabase, student.id, { enrollment_status: 'inactive' }, { schoolId: student.school_id });
         student.enrollment_status = 'inactive';
       }
     }
@@ -161,14 +164,14 @@ router.post('/reset-password', async (req, res) => {
       return res.status(400).json({ message: 'Please provide email and select a school' });
     }
 
-    // Find students by email or admission_id (case-insensitive)
-    const { data: students, error } = await supabase
-      .from('students')
-      .select('id, admission_id, student_name, email, date_of_birth, school_id')
-      .or(`email.ilike."${email.trim()}",admission_id.eq."${email.trim()}"`)
-      .or(`school_id.eq.${schoolId},school_id.is.null`);
+    // Find students by email or admission_id via centralized lookup
+    const students = await findCentralStudentByIdentifier(supabase, {
+      identifier: email,
+      schoolId,
+      includeAuthSecret: false,
+    });
 
-    if (error || !students || students.length === 0) {
+    if (!students || students.length === 0) {
       return res.status(404).json({ message: 'Student account not found with the provided details.' });
     }
 
@@ -233,9 +236,12 @@ router.post('/reset-password', async (req, res) => {
 // @access  Private (Student)
 router.get('/profile', protectStudent, async (req, res) => {
   try {
-    // req.student is populated by the protectStudent middleware
-    // Let's not send the password hash back
-    const { password, reset_password_token, reset_password_expires, ...studentProfile } = req.student;
+    // Populate latest unified profile from all 3 centralized parts
+    const unified = await getCentralStudentById(supabase, req.student.id);
+    const studentProfile = unified?.merged || (() => {
+      const { password, reset_password_token, reset_password_expires, ...rest } = req.student;
+      return rest;
+    })();
     
     let schoolName = null;
     let schoolLogo = null;

@@ -1,5 +1,7 @@
 const crypto = require('crypto');
 const supabase = require('../config/supabase');
+const { getCentralStudentById } = require('./centralStudentService');
+const { getEquivalentClasses } = require('../utils/classMapping');
 
 /**
  * Centralized Admit Card Domain Service
@@ -88,26 +90,29 @@ const determineStudentFeeEligibility = async (student, schoolId) => {
         return sum + Math.max(0, due - paid);
       }, 0);
     } else {
-      // 3. Fallback: If no fee_records exist, check fee_structures for the student's grade
+      // 3. Fallback: Check fee_structures for the student's grade using equivalent class names
+      const equivClasses = getEquivalentClasses(student.grade);
       const { data: feeStructure } = await supabase
         .from('fee_structures')
         .select('base_tuition_fee, admission_fee')
         .eq('school_id', schoolId)
-        .eq('class_level', student.grade)
+        .in('class_level', equivClasses.length > 0 ? equivClasses : [student.grade])
+        .limit(1)
         .maybeSingle();
 
       const baseTuition = Number(feeStructure?.base_tuition_fee || 0);
 
       if (baseTuition > 0) {
-        // Check if student has successful payment in transactions
+        // Check if student has successful payment in transactions (using gross_amount) or centralized fee profile
         const { data: transactions } = await supabase
           .from('transactions')
-          .select('id, amount, status')
+          .select('id, gross_amount, status')
           .eq('school_id', schoolId)
           .eq('student_id', student.id)
           .eq('status', 'Success');
 
-        const totalPaid = (transactions || []).reduce((s, t) => s + Number(t.amount || 0), 0);
+        const txPaid = (transactions || []).reduce((s, t) => s + Number(t.gross_amount ?? t.amount ?? 0), 0);
+        const totalPaid = Math.max(txPaid, Number(student.total_paid || 0));
         if (totalPaid < baseTuition) {
           grossOutstanding = baseTuition - totalPaid;
         }
@@ -223,15 +228,11 @@ const assembleAdmitCardPayload = async (admitCardId, schoolId) => {
       throw new Error('Admit card not found or access denied');
     }
 
-    // 2. Fetch student
-    const { data: student, error: studentErr } = await supabase
-      .from('students')
-      .select('*')
-      .eq('id', card.student_id)
-      .eq('school_id', schoolId)
-      .single();
+    // 2. Fetch centralized student record
+    const unifiedStudent = await getCentralStudentById(supabase, card.student_id, { schoolId });
+    const student = unifiedStudent?.merged || null;
 
-    if (studentErr || !student) {
+    if (!student) {
       throw new Error('Student record not found for admit card');
     }
 

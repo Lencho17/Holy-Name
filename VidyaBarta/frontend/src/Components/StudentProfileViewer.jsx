@@ -19,6 +19,7 @@ import {
   FaIdCard,
   FaCheckCircle,
   FaClock,
+  FaHistory,
 } from 'react-icons/fa';
 
 const buildInitialForm = (data = {}) => ({
@@ -39,6 +40,12 @@ const buildInitialForm = (data = {}) => ({
   guardian_phone: data.guardianPhone || data.guardian_phone || data.parentsPhone || '',
   religion: data.religion || '',
   caste: data.caste || '',
+  parent_status: data.parentStatus || data.parent_status || '',
+  state_code: data.stateCode || data.state_code || '',
+  aadhaar_name: data.aadhaarName || data.aadhaar_name || '',
+  admission_date: data.admissionDate || data.admission_date || '',
+  alternate_mobile: data.alternateMobile || data.alternate_mobile || '',
+  is_cwsn: Boolean(data.isCwsn ?? data.is_cwsn),
   // Part 2: Academic Record Database
   academic_session: data.academicSession || data.academic_session || '2026-2027',
   grade: data.className || data.class_name || data.grade || '',
@@ -126,6 +133,7 @@ const StudentProfileViewer = ({ student, onClose, onEditSubjects, onUpdate, apiU
   const mergedView = unified?.merged || student || {};
   const relations = unified?.academic?.relations || {};
   const ledger = unified?.fees?.ledger || {};
+  const auditLogs = unified?.auditLogs || [];
 
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -141,6 +149,16 @@ const StudentProfileViewer = ({ student, onClose, onEditSubjects, onUpdate, apiU
       });
 
       if (res.data) {
+        let latestLogs = unified?.auditLogs || [];
+        try {
+          const logRes = await axios.get(`${apiUrl}/students/${studentId}/audit-logs?limit=25`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (Array.isArray(logRes.data?.logs)) latestLogs = logRes.data.logs;
+        } catch {
+          // keep previous audit logs on transient fetch miss
+        }
+
         setUnified((prev) => ({
           ...(prev || {}),
           common: res.data.common || prev?.common,
@@ -153,6 +171,7 @@ const StudentProfileViewer = ({ student, onClose, onEditSubjects, onUpdate, apiU
             ...(res.data.fees || {}),
           },
           merged: res.data,
+          auditLogs: latestLogs,
         }));
       }
 
@@ -267,6 +286,7 @@ const StudentProfileViewer = ({ student, onClose, onEditSubjects, onUpdate, apiU
     { id: 'common', label: '1. Common Student DB', icon: <FaUser size={13} /> },
     { id: 'academic', label: '2. Academic Record DB', icon: <FaGraduationCap size={14} /> },
     { id: 'fees', label: '3. Fees Related DB', icon: <FaRupeeSign size={13} /> },
+    { id: 'audit', label: `4. Audit Trail (${auditLogs.length})`, icon: <FaHistory size={12} /> },
   ];
 
   return (
@@ -485,6 +505,56 @@ const StudentProfileViewer = ({ student, onClose, onEditSubjects, onUpdate, apiU
                       value={formData.caste}
                       onChange={(e) => handleFieldChange('caste', e.target.value)}
                     />
+                  </FieldRow>
+                  <FieldRow label="Parent Status" editing={isEditing} value={formData.parent_status}>
+                    <input
+                      type="text"
+                      className="w-full text-sm p-1.5 border rounded bg-white"
+                      value={formData.parent_status}
+                      onChange={(e) => handleFieldChange('parent_status', e.target.value)}
+                    />
+                  </FieldRow>
+                  <FieldRow label="Student State Code" editing={isEditing} value={formData.state_code}>
+                    <input
+                      type="text"
+                      className="w-full text-sm p-1.5 border rounded bg-white"
+                      value={formData.state_code}
+                      onChange={(e) => handleFieldChange('state_code', e.target.value)}
+                    />
+                  </FieldRow>
+                  <FieldRow label="Name as per AADHAAR" editing={isEditing} value={formData.aadhaar_name}>
+                    <input
+                      type="text"
+                      className="w-full text-sm p-1.5 border rounded bg-white"
+                      value={formData.aadhaar_name}
+                      onChange={(e) => handleFieldChange('aadhaar_name', e.target.value)}
+                    />
+                  </FieldRow>
+                  <FieldRow label="Admission Date" editing={isEditing} value={formData.admission_date}>
+                    <input
+                      type="date"
+                      className="w-full text-sm p-1.5 border rounded bg-white"
+                      value={formData.admission_date}
+                      onChange={(e) => handleFieldChange('admission_date', e.target.value)}
+                    />
+                  </FieldRow>
+                  <FieldRow label="Alternate Mobile" editing={isEditing} value={formData.alternate_mobile}>
+                    <input
+                      type="tel"
+                      className="w-full text-sm p-1.5 border rounded bg-white"
+                      value={formData.alternate_mobile}
+                      onChange={(e) => handleFieldChange('alternate_mobile', e.target.value)}
+                    />
+                  </FieldRow>
+                  <FieldRow label="Whether CWSN?" editing={isEditing} value={formData.is_cwsn ? 'Yes' : 'No'}>
+                    <select
+                      className="w-full text-sm p-1.5 border rounded bg-white"
+                      value={formData.is_cwsn ? 'Yes' : 'No'}
+                      onChange={(e) => handleFieldChange('is_cwsn', e.target.value === 'Yes')}
+                    >
+                      <option value="No">No</option>
+                      <option value="Yes">Yes</option>
+                    </select>
                   </FieldRow>
                 </div>
               </div>
@@ -927,6 +997,48 @@ const StudentProfileViewer = ({ student, onClose, onEditSubjects, onUpdate, apiU
                 </div>
               </div>
             </>
+          )}
+
+          {activePart === 'audit' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">
+                  Centralized Student Change Audit Trail
+                </h4>
+                <span className="text-[11px] text-slate-400">Most recent 25 changes</span>
+              </div>
+              {auditLogs.length > 0 ? (
+                <div className="space-y-2.5">
+                  {auditLogs.map((log) => (
+                    <div key={log.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-blue-100 text-blue-700">
+                            {log.domain || 'general'}
+                          </span>
+                          <span className="text-xs font-bold text-slate-800 uppercase">{log.action}</span>
+                        </div>
+                        <span className="text-[11px] text-slate-400">
+                          {log.created_at ? new Date(log.created_at).toLocaleString() : '—'}
+                        </span>
+                      </div>
+                      {Array.isArray(log.changed_fields) && log.changed_fields.length > 0 && (
+                        <div className="text-xs text-slate-600 mb-1">
+                          Fields: <span className="font-mono text-slate-800">{log.changed_fields.join(', ')}</span>
+                        </div>
+                      )}
+                      <div className="text-[11px] text-slate-500">
+                        By: {log.actor_email || log.actor_role || 'System'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-6 text-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+                  No audit events logged for this student yet. Future profile, academic, fee, and promotion edits will appear here.
+                </div>
+              )}
+            </div>
           )}
         </div>
 

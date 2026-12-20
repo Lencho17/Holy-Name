@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const supabase = require('../config/supabase');
 const { protectStaff, protect } = require('../middleware/auth');
+const { resolveSchoolIdFromAuth } = require('../utils/envAuth');
+const { fetchDailySubstitutionPlan, assignSubstitution } = require('../services/substitutionService');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
@@ -26,13 +28,38 @@ router.get('/profile', protectStaff, async (req, res) => {
   }
 });
 
+// Allowed self-editable staff profile fields (prevents mass assignment of role/school_id/leave/salary)
+const STAFF_PROFILE_ALLOWED_FIELDS = [
+  'name',
+  'phone',
+  'gender',
+  'fathers_name',
+  'mothers_name',
+  'dob',
+  'blood_group',
+  'address',
+  'post_office',
+  'police_station',
+  'state',
+  'pin_code',
+  'photo_url',
+  'job_profile',
+  'date_of_joining',
+  'teaching_experience_years',
+];
+
 // Update staff profile
 router.patch('/profile', protectStaff, async (req, res) => {
   try {
-    const updates = { ...req.body };
-    delete updates.id; // Don't allow changing ID
-    delete updates.password_hash; // Handle password elsewhere
-    delete updates.email; // Usually don't allow email changes easily without verification
+    const updates = {};
+    for (const key of STAFF_PROFILE_ALLOWED_FIELDS) {
+      if (req.body[key] !== undefined) {
+        updates[key] = req.body[key];
+      }
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: 'No valid editable profile fields provided' });
+    }
     
     const { data: updatedStaff, error } = await supabase
       .from('staff')
@@ -283,20 +310,58 @@ router.post('/service-request', protectStaff, async (req, res) => {
 // PHASE 4: Academics & Communication
 // ==========================================
 
-// Assignments
+// Assignments & Study Materials
 router.get('/assignments', protectStaff, async (req, res) => {
   try {
-    const { data, error } = await supabase.from('assignments').select('*').eq('staff_id', req.staff.id).order('created_at', { ascending: false });
+    const { data, error } = await supabase
+      .from('assignments')
+      .select('*')
+      .eq('staff_id', req.staff.id)
+      .order('created_at', { ascending: false });
     if (error) throw error;
-    res.json(data);
+    res.json(data || []);
   } catch (error) { res.status(500).json({ message: 'Server error' }); }
 });
 router.post('/assignments', protectStaff, async (req, res) => {
   try {
-    const { class_level, section, subject, title, description, deadline, file_url } = req.body;
-    const { data, error } = await supabase.from('assignments').insert({ staff_id: req.staff.id, class_level, section, subject, title, description, deadline, file_url }).select().single();
+    const { class_level, section, subject, title, description, deadline, file_url, material_type = 'Homework' } = req.body;
+    if (!title || !class_level || !subject) {
+      return res.status(400).json({ message: 'title, class_level, and subject are required' });
+    }
+    // Never accept arbitrary school_id from request body; bind strictly to authenticated staff member's school
+    const resolvedSchoolId = req.staff?.school_id || (await resolveSchoolIdFromAuth(req, supabase));
+    const { data, error } = await supabase
+      .from('assignments')
+      .insert({
+        school_id: resolvedSchoolId || null,
+        staff_id: req.staff.id,
+        class_level,
+        section: section || 'ALL',
+        subject,
+        title,
+        description: description || null,
+        deadline: deadline || null,
+        file_url: file_url || null,
+        material_type,
+      })
+      .select()
+      .single();
     if (error) throw error;
-    res.json(data);
+    res.status(201).json(data);
+  } catch (error) {
+    console.error('Create assignment error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+router.delete('/assignments/:id', protectStaff, async (req, res) => {
+  try {
+    const { error } = await supabase
+      .from('assignments')
+      .delete()
+      .eq('id', req.params.id)
+      .eq('staff_id', req.staff.id);
+    if (error) throw error;
+    res.json({ message: 'Deleted' });
   } catch (error) { res.status(500).json({ message: 'Server error' }); }
 });
 
@@ -789,6 +854,57 @@ router.post('/admin/teachers/bulk-delete', protect, async (req, res) => {
   } catch (error) {
     console.error('Error bulk deleting teachers:', error);
     res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// ==========================================
+// DAILY PROXY & SUBSTITUTION PLANNER
+// ==========================================
+
+router.get('/admin/substitutions', protect, async (req, res) => {
+  try {
+    const schoolId = await resolveSchoolIdFromAuth(req, supabase);
+    const dateStr = req.query.date || new Date().toISOString().split('T')[0];
+    const plan = await fetchDailySubstitutionPlan(supabase, { dateStr, schoolId });
+    res.json(plan);
+  } catch (error) {
+    console.error('Error building daily substitution plan:', error);
+    const status = /Invalid date format/i.test(error.message || '') ? 400 : 500;
+    res.status(status).json({ message: error.message || 'Failed to load substitution plan' });
+  }
+});
+
+router.post('/admin/substitutions', protect, async (req, res) => {
+  try {
+    const schoolId = await resolveSchoolIdFromAuth(req, supabase);
+    const created = await assignSubstitution(supabase, {
+      schoolId,
+      ...req.body,
+      assigned_by: req.user?.id,
+    });
+    res.status(201).json({ message: 'Substitute teacher assigned successfully', substitution: created });
+  } catch (error) {
+    console.error('Error assigning substitution:', error);
+    res.status(error.status || 500).json({ message: error.message || 'Failed to assign substitute teacher' });
+  }
+});
+
+router.delete('/admin/substitutions/:id', protect, async (req, res) => {
+  try {
+    const schoolId = await resolveSchoolIdFromAuth(req, supabase);
+    let query = supabase
+      .from('teacher_substitutions')
+      .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+      .eq('id', req.params.id);
+
+    if (schoolId) query = query.eq('school_id', schoolId);
+
+    const { error } = await query;
+    if (error) throw error;
+    res.json({ message: 'Substitution cancelled' });
+  } catch (error) {
+    console.error('Error cancelling substitution:', error);
+    res.status(500).json({ message: error.message || 'Failed to cancel substitution' });
   }
 });
 

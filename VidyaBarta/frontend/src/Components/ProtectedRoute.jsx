@@ -43,7 +43,18 @@ const ProtectedRoute = ({ role }) => {
     return () => clearInterval(interval);
   }, [navigate, role]);
 
-  if (role === 'admin') {
+  if (role === 'superadmin') {
+    const adminToken = localStorage.getItem('adminToken');
+    let parsedRole = null;
+    try {
+      parsedRole = JSON.parse(localStorage.getItem('adminData') || 'null')?.role || null;
+    } catch {
+      parsedRole = null;
+    }
+    if (!adminToken || (parsedRole !== 'superadmin' && parsedRole !== 'developer')) {
+      return <Navigate to={adminToken ? '/admin' : '/login'} replace />;
+    }
+  } else if (role === 'admin') {
     const adminToken = localStorage.getItem('adminToken');
     if (!adminToken) {
       return <Navigate to="/login" replace />;

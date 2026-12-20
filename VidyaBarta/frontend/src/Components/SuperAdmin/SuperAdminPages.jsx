@@ -21,6 +21,7 @@ import { FaSpinner, FaTrash, FaEdit, FaPlus } from 'react-icons/fa';
 
 const API_URL = import.meta.env.VITE_API_URL || '/api';
 import { ManageSchools } from './ManageSchools';
+import SaasBillingManager from '../SaasBillingManager';
 import { sortClasses } from '../../utils/classOrder';
 import { getAuthHeaders } from '../../utils/authHeaders';
 
@@ -169,7 +170,16 @@ export const Packages = () => {
   const [loading, setLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ id: null, name: '', features: {} });
+  const [formData, setFormData] = useState({
+    id: null,
+    name: '',
+    max_students: 500,
+    max_staff: 50,
+    monthly_price: 0,
+    annual_price: 0,
+    gst_percentage: 18,
+    features: {},
+  });
 
   const allFeatures = ['admission', 'career', 'tenders', 'appointment', 'gallery', 'studentPortal', 'faculty', 'alumestron', 'excellence', 'complaints'];
 
@@ -218,12 +228,41 @@ export const Packages = () => {
     <PageWrapper title="Packages">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-title-lg font-bold">Subscription Packages</h2>
-        <button onClick={() => { setFormData({ id: null, name: '', features: {} }); setIsModalOpen(true); }} className="bg-primary hover:bg-primary/90 text-white px-5 py-2.5 rounded-xl font-bold shadow-sm transition-all">Add Package</button>
+        <button
+          onClick={() => {
+            setFormData({
+              id: null,
+              name: '',
+              max_students: 500,
+              max_staff: 50,
+              monthly_price: 0,
+              annual_price: 0,
+              gst_percentage: 18,
+              features: {},
+            });
+            setIsModalOpen(true);
+          }}
+          className="bg-primary hover:bg-primary/90 text-white px-5 py-2.5 rounded-xl font-bold shadow-sm transition-all"
+        >
+          Add Package
+        </button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {loading ? <p className="text-on-surface-variant">Loading packages...</p> : packages.map(pkg => (
           <div key={pkg.id} className="border border-outline-variant p-6 rounded-2xl bg-white shadow-sm flex flex-col hover:shadow-md transition-shadow">
-            <h3 className="text-title-md font-bold text-neutral mb-4">{pkg.name}</h3>
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <h3 className="text-title-md font-bold text-neutral">{pkg.name}</h3>
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">
+                ₹{Number(pkg.monthly_price || 0)}/mo
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs text-slate-600 mb-4 pb-3 border-b border-outline-variant/60">
+              <span>Max Students: <strong className="text-neutral">{pkg.max_students ?? 500}</strong></span>
+              <span>•</span>
+              <span>Max Staff: <strong className="text-neutral">{pkg.max_staff ?? 50}</strong></span>
+              <span>•</span>
+              <span>GST: <strong className="text-neutral">{pkg.gst_percentage ?? 18}%</strong></span>
+            </div>
             <ul className="flex-1 space-y-2 mb-6 grid grid-cols-2 gap-x-2 gap-y-1">
               {allFeatures.map(f => (
                 <li key={f} className="text-body-sm flex items-center gap-2">
@@ -235,7 +274,23 @@ export const Packages = () => {
               ))}
             </ul>
             <div className="flex gap-3">
-              <button onClick={() => { setFormData(pkg); setIsModalOpen(true); }} className="flex-1 py-2 bg-surface-variant hover:bg-surface-variant/80 rounded-xl font-bold text-neutral transition-colors">Edit</button>
+              <button
+                onClick={() => {
+                  setFormData({
+                    ...pkg,
+                    max_students: pkg.max_students ?? 500,
+                    max_staff: pkg.max_staff ?? 50,
+                    monthly_price: pkg.monthly_price ?? 0,
+                    annual_price: pkg.annual_price ?? 0,
+                    gst_percentage: pkg.gst_percentage ?? 18,
+                    features: pkg.features || {},
+                  });
+                  setIsModalOpen(true);
+                }}
+                className="flex-1 py-2 bg-surface-variant hover:bg-surface-variant/80 rounded-xl font-bold text-neutral transition-colors"
+              >
+                Edit
+              </button>
               <button onClick={() => handleDelete(pkg.id)} className="flex-1 py-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl font-bold transition-colors">Delete</button>
             </div>
           </div>
@@ -255,6 +310,28 @@ export const Packages = () => {
               <div>
                 <label className="block text-label-md font-medium text-neutral mb-2">Package Name</label>
                 <input required type="text" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full px-4 py-3 bg-white border border-outline-variant focus:border-primary rounded-xl" placeholder="e.g. Premium" />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-neutral mb-1">Max Students</label>
+                  <input type="number" min="1" value={formData.max_students ?? 500} onChange={e => setFormData({...formData, max_students: Number(e.target.value) || 500})} className="w-full px-3 py-2 bg-white border border-outline-variant rounded-xl text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-neutral mb-1">Max Staff</label>
+                  <input type="number" min="1" value={formData.max_staff ?? 50} onChange={e => setFormData({...formData, max_staff: Number(e.target.value) || 50})} className="w-full px-3 py-2 bg-white border border-outline-variant rounded-xl text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-neutral mb-1">GST (%)</label>
+                  <input type="number" min="0" step="0.5" value={formData.gst_percentage ?? 18} onChange={e => setFormData({...formData, gst_percentage: Number(e.target.value) || 0})} className="w-full px-3 py-2 bg-white border border-outline-variant rounded-xl text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-neutral mb-1">Monthly Price (INR)</label>
+                  <input type="number" min="0" value={formData.monthly_price ?? 0} onChange={e => setFormData({...formData, monthly_price: Number(e.target.value) || 0})} className="w-full px-3 py-2 bg-white border border-outline-variant rounded-xl text-sm" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-neutral mb-1">Annual Price (INR)</label>
+                  <input type="number" min="0" value={formData.annual_price ?? 0} onChange={e => setFormData({...formData, annual_price: Number(e.target.value) || 0})} className="w-full px-3 py-2 bg-white border border-outline-variant rounded-xl text-sm" />
+                </div>
               </div>
               <div>
                 <label className="block text-label-md font-medium text-neutral mb-3">Allowed Features</label>
@@ -280,7 +357,11 @@ export const Packages = () => {
 };
 export const Addons = () => <PageWrapper title="Addons"><p>Manage system addons.</p></PageWrapper>;
 export const Features = () => <PageWrapper title="Features"><p>Toggle and manage system features.</p></PageWrapper>;
-export const Subscription = () => <PageWrapper title="Subscription"><p>View active subscriptions.</p></PageWrapper>;
+export const Subscription = () => (
+  <PageWrapper title="Subscriptions, Quotas & Billing">
+    <SaasBillingManager apiUrl={API_URL} token={localStorage.getItem('adminToken')} isSuperAdmin={true} />
+  </PageWrapper>
+);
 export { RevenueSettlements } from './RevenueSettlements';
 export { default as Wallets } from './SuperAdminWallets';
 // export const SubscriptionTransaction

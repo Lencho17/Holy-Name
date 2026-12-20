@@ -13,6 +13,7 @@ import ReadmissionVerification from './ReadmissionVerification';
 import StudentProfile from './StudentProfile';
 import AdmitCardPreviewModal from './AdmitCardPreviewModal';
 import { generateSingleAdmitCardPDF } from '../utils/admitCardPdfGenerator';
+import { StudentAttendancePanel, StudentHomeworkPanel, StudentHelpdeskPanel } from './StudentPortalExtras';
 
 function StudentPortal() {
   const { API_URL, schoolProfile } = useContext(SiteDataContext);
@@ -285,7 +286,7 @@ function StudentPortal() {
       )}
 
       {/* Side Navigation Shell */}
-      <aside className={`flex flex-col fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 z-[60] transform transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
+      <aside className={`flex flex-col fixed left-0 top-0 h-full w-64 bg-white border-r border-gray-200 z-[60] overflow-y-auto transform transition-transform duration-300 ease-in-out ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
         <div className="p-6 flex flex-col gap-2">
           <div className="flex items-center gap-3 mb-8">
             <div className="w-12 h-12 bg-gray-50 border border-gray-100 rounded-lg flex items-center justify-center text-blue-600 shrink-0 overflow-hidden">
@@ -318,6 +319,8 @@ function StudentPortal() {
             {[
               { id: 'dashboard', icon: 'dashboard', label: 'Dashboard', disabled: mustPayReadmission },
               { id: 'profile', icon: 'person', label: 'My Profile', disabled: mustPayReadmission },
+              { id: 'attendance', icon: 'event_available', label: 'Attendance', disabled: mustPayReadmission },
+              { id: 'homework', icon: 'assignment', label: 'Homework & Materials', badge: assignments.filter(a => a.completion_status !== 'completed').length || 0, disabled: mustPayReadmission },
               { id: 'courses', icon: 'menu_book', label: 'Courses', disabled: mustPayReadmission },
               { id: 'fees', icon: 'payments', label: 'Fees' },
               { id: 'notices', icon: 'campaign', label: 'Announcements', badge: unreadNotifCount, disabled: mustPayReadmission },
@@ -325,7 +328,8 @@ function StudentPortal() {
                 { id: 'timetable', label: 'Class Timetable' },
                 { id: 'exam_timetable', label: 'Exam Time Table' }
               ]},
-              { id: 'exams', icon: 'quiz', label: 'Results', disabled: mustPayReadmission }
+              { id: 'exams', icon: 'quiz', label: 'Results', disabled: mustPayReadmission },
+              { id: 'helpdesk', icon: 'support_agent', label: 'Helpdesk, Library & Bus', disabled: mustPayReadmission }
             ].map(item => (
               <div key={item.id}>
                 <a 
@@ -1518,6 +1522,17 @@ function StudentPortal() {
             <div className="animate-fade-in">
               <StudentDues />
             </div>
+          ) : activeTab === 'attendance' ? (
+            <StudentAttendancePanel apiUrl={API_URL} token={token} />
+          ) : activeTab === 'homework' ? (
+            <StudentHomeworkPanel
+              apiUrl={API_URL}
+              token={token}
+              assignments={assignments}
+              onAssignmentsChange={setAssignments}
+            />
+          ) : activeTab === 'helpdesk' ? (
+            <StudentHelpdeskPanel apiUrl={API_URL} token={token} />
           ) : (
             <div className="flex items-center justify-center h-[60vh]">
               <p className="text-gray-400 font-medium">This module is under development.</p>

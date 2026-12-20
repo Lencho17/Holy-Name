@@ -1,15 +1,15 @@
 {
   "counts": {
-    "calls": 3,
-    "verdicts": 0,
-    "passed": 0,
-    "failed": 0,
-    "unknown": 0,
+    "calls": 53,
+    "verdicts": 16,
+    "passed": 11,
+    "failed": 2,
+    "unknown": 3,
     "refusals": 0,
     "marks": 0,
-    "sessions": 3,
-    "tokensReturned": 497,
-    "drivingMs": 21809
+    "sessions": 4,
+    "tokensReturned": 8021,
+    "drivingMs": 69849
   },
   "days": [
     {
@@ -26,25 +26,49 @@
         "tokensReturned": 497,
         "drivingMs": 21809
       }
+    },
+    {
+      "date": "2026-12-21",
+      "counts": {
+        "calls": 50,
+        "verdicts": 16,
+        "passed": 11,
+        "failed": 2,
+        "unknown": 3,
+        "refusals": 0,
+        "marks": 0,
+        "sessions": 1,
+        "tokensReturned": 7524,
+        "drivingMs": 48040
+      }
     }
   ],
   "records": {
     "longestRunMs": 0,
-    "bestVerdictDay": 0,
-    "bestDefectDay": 0,
+    "bestVerdictDay": 16,
+    "bestDefectDay": 2,
     "streakDays": 1,
     "bestStreakDays": 1
   },
   "savings": {
     "tokens": {
-      "value": 0,
+      "value": 17579,
       "basis": "vs an agent reading the app through screenshots"
     },
     "minutes": {
-      "value": 0,
+      "value": 16,
       "basis": "vs checking each consequence by hand, plus one re-prompt cycle per defect caught"
     }
   },
   "since": 1797609416477,
-  "defects": []
+  "defects": [
+    {
+      "at": 1797797819778,
+      "title": "the declared consequence did not hold"
+    },
+    {
+      "at": 1797797788885,
+      "title": "the declared consequence did not hold"
+    }
+  ]
 }

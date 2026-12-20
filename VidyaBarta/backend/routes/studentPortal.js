@@ -28,13 +28,13 @@ router.get('/grades', protectStudent, async (req, res) => {
       .select('*, exams(*)')
       .eq('student_id', req.student.id);
 
-    if (error) { 
+    if (error) {
       console.error('Supabase query error:', error);
     }
-    
+
     // Filter only published exams
     const publishedGrades = (grades || []).filter(g => g.exams?.workflow_status === 'Published');
-    
+
     res.json(publishedGrades);
   } catch (error) {
     console.error('Error fetching grades:', error);
@@ -52,9 +52,9 @@ router.get('/notices', protectStudent, async (req, res) => {
       .select('*')
       .order('created_at', { ascending: false })
       .limit(10);
-      
+
     if (error) throw error;
-    
+
     res.json(notices || []);
   } catch (error) {
     console.error('Error fetching notices:', error);
@@ -69,7 +69,7 @@ router.get('/courses', protectStudent, async (req, res) => {
   try {
     const student = req.student;
     const parsed = parseStudentClass(student);
-    
+
     const d = new Date();
     const year = d.getFullYear();
     const currentSession = d.getMonth() >= 3 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
@@ -82,17 +82,17 @@ router.get('/courses', protectStudent, async (req, res) => {
       .in('class_name', [parsed.classLevel, getRoman(parsed.classLevel)])
       .eq('section', parsed.section)
       .single();
-      
+
     if (assignmentData && assignmentData.staff) {
       classTeacher = assignmentData.staff.name;
     }
-    
+
     // 2. Get Subjects configured by admin for this class
     const { data: configuredSubjects } = await supabase
       .from('school_subjects')
       .select('subjects(name)')
       .in('class_level', [parsed.classLevel, getRoman(parsed.classLevel)]);
-      
+
     // 3. Get Unique Subjects and their Teachers from Timetable
     const { data: timetableData } = await supabase
       .from('class_timetable')
@@ -100,9 +100,9 @@ router.get('/courses', protectStudent, async (req, res) => {
       .in('class_level', [parsed.classLevel, getRoman(parsed.classLevel)])
       .eq('section', parsed.section)
       .eq('is_published', true);
-      
+
     const subjectsMap = new Map();
-    
+
     // First, populate all configured subjects with "Not Assigned"
     if (configuredSubjects) {
       configuredSubjects.forEach(entry => {
@@ -125,9 +125,9 @@ router.get('/courses', protectStudent, async (req, res) => {
         }
       });
     }
-    
+
     const subjectsList = Array.from(subjectsMap, ([name, teacher]) => ({ name, teacher }));
-    
+
     res.json({
       currentClass: parsed.classLevel,
       section: parsed.section,
@@ -141,24 +141,162 @@ router.get('/courses', protectStudent, async (req, res) => {
   }
 });
 
+// @route   GET /api/student-portal/attendance
+// @desc    Get daily attendance log & monthly summary for logged-in student
+// @access  Private (Student)
+router.get('/attendance', protectStudent, async (req, res) => {
+  try {
+    const { month } = req.query; // Optional YYYY-MM filter
+    let query = supabase
+      .from('student_attendance')
+      .select('id, date, status, created_at')
+      .eq('student_id', req.student.id)
+      .order('date', { ascending: false });
+
+    const { data: rows, error } = await query;
+    if (error && error.code !== '42P01') throw error;
+
+    const allRows = rows || [];
+    const filteredRows = month
+      ? allRows.filter((r) => String(r.date || '').startsWith(String(month)))
+      : allRows;
+
+    const summarize = (list) => {
+      const counts = { totalDays: list.length, present: 0, absent: 0, late: 0, halfDay: 0 };
+      list.forEach((r) => {
+        const st = String(r.status || '').toLowerCase();
+        if (st === 'present') counts.present += 1;
+        else if (st === 'absent') counts.absent += 1;
+        else if (st === 'late') counts.late += 1;
+        else if (st.includes('half')) counts.halfDay += 1;
+      });
+      const attendedUnits = counts.present + counts.late + counts.halfDay * 0.5;
+      counts.percentage = counts.totalDays > 0 ? Number(((attendedUnits / counts.totalDays) * 100).toFixed(1)) : 0;
+      return counts;
+    };
+
+    res.json({
+      overall: summarize(allRows),
+      filteredSummary: summarize(filteredRows),
+      records: filteredRows,
+    });
+  } catch (error) {
+    console.error('Error fetching student attendance:', error);
+    res.status(500).json({ message: 'Server error loading attendance' });
+  }
+});
+
 // @route   GET /api/student-portal/assignments
-// @desc    Get assignments
+// @desc    Get homework & study materials filtered to student's class/section & school with completion status
 // @access  Private (Student)
 router.get('/assignments', protectStudent, async (req, res) => {
   try {
-    const { data: assignments, error } = await supabase
+    const parsed = parseStudentClass(req.student);
+    const equivClasses = new Set(getEquivalentClasses(parsed.classLevel).map((c) => String(c).trim().toUpperCase()));
+    const stuSec = String(parsed.section || 'A').trim().toUpperCase();
+
+    let query = supabase
       .from('assignments')
-      .select('*')
+      .select('*, staff:staff_id(name)')
       .order('created_at', { ascending: false });
-      
+
+    const { sanitizeIdentifier } = require('../utils/sanitizeFilter');
+    const safeSchoolId = sanitizeIdentifier(req.student?.school_id);
+    if (safeSchoolId) {
+      query = query.or(`school_id.eq.${safeSchoolId},school_id.is.null`);
+    } else if (req.student?.school_id) {
+      query = query.eq('school_id', req.student.school_id);
+    }
+
+    const { data: assignments, error } = await query;
     if (error && error.code !== '42P01') {
       console.error('Supabase query error:', error);
     }
-    
-    res.json(assignments || []);
+
+    const scoped = (assignments || []).filter((a) => {
+      if (a.is_published === false) return false;
+      const clsMatch = !a.class_level || equivClasses.has(String(a.class_level).trim().toUpperCase());
+      const aSec = String(a.section || '').trim().toUpperCase();
+      const secMatch = !aSec || aSec === 'ALL' || aSec === stuSec;
+      return clsMatch && secMatch;
+    });
+
+    let statusMap = new Map();
+    if (scoped.length > 0) {
+      const { data: statuses } = await supabase
+        .from('student_homework_status')
+        .select('assignment_id, status, submission_note, attachment_url, completed_at')
+        .eq('student_id', req.student.id)
+        .in('assignment_id', scoped.map((a) => a.id));
+
+      (statuses || []).forEach((s) => statusMap.set(s.assignment_id, s));
+    }
+
+    const enriched = scoped.map((a) => {
+      const st = statusMap.get(a.id);
+      return {
+        ...a,
+        teacher_name: a.staff?.name || null,
+        completion_status: st?.status || 'pending',
+        submission_note: st?.submission_note || null,
+        completed_at: st?.completed_at || null,
+      };
+    });
+
+    res.json(enriched);
   } catch (error) {
     console.error('Error fetching assignments:', error);
     res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// @route   POST /api/student-portal/assignments/:id/complete
+// @desc    Mark a homework / study item as completed or toggle status
+// @access  Private (Student)
+router.post('/assignments/:id/complete', protectStudent, async (req, res) => {
+  try {
+    const { status = 'completed', submission_note } = req.body || {};
+    const nextStatus = status === 'pending' ? 'pending' : 'completed';
+
+    // Ensure the assignment exists and belongs to the student's school (blocks cross-school IDOR)
+    const { data: assignmentRow, error: findErr } = await supabase
+      .from('assignments')
+      .select('id, school_id')
+      .eq('id', req.params.id)
+      .maybeSingle();
+
+    if (findErr || !assignmentRow) {
+      return res.status(404).json({ message: 'Assignment not found' });
+    }
+    if (
+      assignmentRow.school_id &&
+      req.student?.school_id &&
+      String(assignmentRow.school_id) !== String(req.student.school_id)
+    ) {
+      return res.status(403).json({ message: 'Forbidden: assignment belongs to another school' });
+    }
+
+    const { data, error } = await supabase
+      .from('student_homework_status')
+      .upsert(
+        [{
+          school_id: req.student.school_id || null,
+          assignment_id: req.params.id,
+          student_id: req.student.id,
+          status: nextStatus,
+          submission_note: submission_note ? String(submission_note).trim() : null,
+          completed_at: new Date().toISOString(),
+        }],
+        { onConflict: 'assignment_id,student_id' }
+      )
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    console.error('Error saving homework completion:', error);
+    res.status(500).json({ message: 'Failed to update assignment status' });
   }
 });
 
@@ -171,11 +309,11 @@ router.get('/fees', protectStudent, async (req, res) => {
       .from('fee_records')
       .select('*')
       .eq('student_id', req.student.id);
-      
+
     if (error && error.code !== '42P01') {
       console.error('Supabase query error:', error);
     }
-    
+
     res.json(fees || []);
   } catch (error) {
     console.error('Error fetching fees:', error);
@@ -193,11 +331,11 @@ router.get('/transactions', protectStudent, async (req, res) => {
       .select('*')
       .eq('student_id', req.student.id)
       .order('created_at', { ascending: false });
-      
+
     if (error && error.code !== '42P01') {
       console.error('Supabase query error:', error);
     }
-    
+
     res.json(transactions || []);
   } catch (error) {
     console.error('Error fetching transactions:', error);
@@ -241,7 +379,7 @@ router.get('/timetable', protectStudent, async (req, res) => {
     if (error && error.code !== '42P01') {
       console.error('Supabase query error:', error);
     }
-    
+
     res.json(timetable || []);
   } catch (error) {
     console.error('Error fetching timetable:', error);
@@ -257,7 +395,7 @@ router.get('/upcoming-exams', protectStudent, async (req, res) => {
     const student = req.student;
     const parsed = parseStudentClass(student);
     const equivClasses = getEquivalentClasses(parsed.classLevel);
-    
+
     const { data: upcomingExams, error } = await supabase
       .from('exam_timetable')
       .select('*, exams(name)')
@@ -265,17 +403,17 @@ router.get('/upcoming-exams', protectStudent, async (req, res) => {
       .eq('is_finalized', true)
       .gte('exam_date', new Date().toISOString().split('T')[0])
       .order('exam_date', { ascending: true });
-      
+
     if (error && error.code !== '42P01') {
       console.error('Supabase query error:', error);
     }
-    
+
     // Format the response for the frontend
     const formattedExams = (upcomingExams || []).map(et => ({
       ...et,
       exam_name: et.exams ? et.exams.name : 'Unknown Exam'
     }));
-    
+
     res.json(formattedExams);
   } catch (error) {
     console.error('Error fetching upcoming exams:', error);
@@ -320,12 +458,12 @@ router.get('/udise', protectStudent, async (req, res) => {
       .select('profile_data')
       .eq('student_id', req.student.id)
       .single();
-      
+
     if (error) {
       if (error.code === 'PGRST116') return res.status(404).json({ message: 'UDISE profile not found' });
       throw error;
     }
-    
+
     res.json(data.profile_data);
   } catch (error) {
     console.error('Error fetching UDISE profile:', error);
@@ -339,14 +477,14 @@ router.get('/udise', protectStudent, async (req, res) => {
 router.post('/udise', protectStudent, async (req, res) => {
   try {
     const profile_data = req.body;
-    
+
     // Check if exists
     const { data: existing } = await supabase
       .from('udise_profiles')
       .select('id')
       .eq('student_id', req.student.id)
       .single();
-      
+
     if (existing) {
       // Update
       const { error } = await supabase
@@ -361,7 +499,7 @@ router.post('/udise', protectStudent, async (req, res) => {
         .insert({ student_id: req.student.id, profile_data });
       if (error) throw error;
     }
-    
+
     res.json({ message: 'UDISE profile saved successfully' });
   } catch (error) {
     console.error('Error saving UDISE profile:', error);
@@ -458,8 +596,8 @@ router.put('/notifications/mark-all-read', protectStudent, async (req, res) => {
 // @desc    Disallow deleting official school announcements (kept for lifetime)
 // @access  Private (Student)
 router.delete('/notifications/:id', protectStudent, async (req, res) => {
-  return res.status(403).json({ 
-    message: 'Official school announcements remain in your portal for lifetime and cannot be removed.' 
+  return res.status(403).json({
+    message: 'Official school announcements remain in your portal for lifetime and cannot be removed.'
   });
 });
 

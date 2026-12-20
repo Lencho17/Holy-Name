@@ -48,6 +48,11 @@ const StudentImportModulePanel = lazy(() => import('./StudentImportModulePanel')
 const SendToDropboxPanel = lazy(() => import('./SendToDropboxPanel'));
 const InactivateStudentPanel = lazy(() => import('./InactivateStudentPanel'));
 const DuplicateStudentsPanel = lazy(() => import('./DuplicateStudentsPanel'));
+const LibraryManager = lazy(() => import('./LibraryManager'));
+const TransportManager = lazy(() => import('./TransportManager'));
+const ExpenseLedger = lazy(() => import('./ExpenseLedger'));
+const SupportTicketsManager = lazy(() => import('./SupportTicketsManager'));
+const SaasBillingManager = lazy(() => import('./SaasBillingManager'));
 
 const createInitialStudentForm = (overrides = {}) => ({
   name: '',
@@ -403,6 +408,7 @@ function AdminPage() {
     statusFilter: 'all'
   });
   const [studentDirectoryViewMode, setStudentDirectoryViewMode] = useState('summary'); // 'summary' | 'classList'
+  const [dropboxInitialPen, setDropboxInitialPen] = useState('');
   const [selectedClassListGrade, setSelectedClassListGrade] = useState('');
   const [selectedClassListSection, setSelectedClassListSection] = useState('A');
   const [classListSearchQuery, setClassListSearchQuery] = useState('');
@@ -9193,14 +9199,14 @@ function AdminPage() {
     );
   };
 
-  const isFinanceActive = ['fees', 'payments', 'fines', 'wallet'].includes(activeTab);
+  const isFinanceActive = ['fees', 'payments', 'fines', 'wallet', 'expenses'].includes(activeTab);
   const isContentActive = ['schoolProfile', 'faculty', 'alumni', 'excellence', 'emeritus', 'careerAds', 'socialMedia', 'about', 'courses', 'faqs'].includes(activeTab);
   const isStudentDataActive = ['students', 'studentAttendance', 'admission'].includes(activeTab);
   const isTeachersStaffActive = ['teachers', 'staffAttendance', 'staffAssignments', 'staffLeaves', 'staffRequests', 'staffPayroll'].includes(activeTab);
-  const isDataActive = ['inquiries', 'jobApplications', 'staffAnnouncements', 'platformNotices', 'tenders', 'appointments'].includes(activeTab);
+  const isDataActive = ['inquiries', 'jobApplications', 'staffAnnouncements', 'platformNotices', 'tenders', 'appointments', 'library', 'transport', 'supportTickets'].includes(activeTab);
   const isAcademicsActive = ['exams', 'admitCards', 'results', 'timetables', 'seats', 'certificates'].includes(activeTab);
   const isCommunicationActive = ['communication'].includes(activeTab);
-  const isSystemActive = ['pendingAdmins', 'status', 'bulk', 'holidays', 'idCardViewer', 'domains'].includes(activeTab);
+  const isSystemActive = ['pendingAdmins', 'status', 'bulk', 'holidays', 'idCardViewer', 'domains', 'saasBilling'].includes(activeTab);
 
   return (
     <div className="min-h-screen bg-background flex font-sans overflow-hidden">
@@ -9290,6 +9296,7 @@ function AdminPage() {
               <SubItem active={activeTab === 'fees'} onClick={() => navigateToTab('fees')} label="Fee Dashboard" />
 
               <SubItem active={activeTab === 'fines'} onClick={() => navigateToTab('fines')} label="Late Fees & Fines" />
+              <SubItem active={activeTab === 'expenses'} onClick={() => navigateToTab('expenses')} label="Expense & Petty Cash" />
               {(adminUser?.role === 'principal' || adminUser?.role === 'developer') && (
                 <SubItem active={activeTab === 'wallet'} onClick={() => navigateToTab('wallet')} label="Escrow Wallet & Payouts" />
               )}
@@ -9324,6 +9331,9 @@ function AdminPage() {
                    <SubItem active={activeTab === 'tenders'} onClick={() => navigateToTab('tenders')} label="Tenders" />
                  </>
                )}
+               <SubItem active={activeTab === 'library'} onClick={() => navigateToTab('library')} label="Library Desk" />
+               <SubItem active={activeTab === 'transport'} onClick={() => navigateToTab('transport')} label="Bus & Transport" />
+               <SubItem active={activeTab === 'supportTickets'} onClick={() => navigateToTab('supportTickets')} label="Student Helpdesk" />
                <SubItem active={activeTab === 'staffAnnouncements'} onClick={() => navigateToTab('staffAnnouncements')} label="Announcements" />
                <SubItem active={activeTab === 'platformNotices'} onClick={() => navigateToTab('platformNotices')} label={unreadSchoolNotifCount > 0 ? `VidyaBarta Notices (${unreadSchoolNotifCount})` : 'VidyaBarta Notices'} />
             </SidebarItem>
@@ -9333,6 +9343,7 @@ function AdminPage() {
                 <>
                   <SubItem active={activeTab === 'pendingAdmins'} onClick={() => navigateToTab('pendingAdmins')} label="Access Requests" />
                   <SubItem active={activeTab === 'status'} onClick={() => navigateToTab('status')} label="Portal Status" />
+                  <SubItem active={activeTab === 'saasBilling'} onClick={() => navigateToTab('saasBilling')} label="Plan & SaaS Invoices" />
                 </>
               )}
               <SubItem active={activeTab === 'bulk'} onClick={() => navigateToTab('bulk')} label="Bulk Upload" />
@@ -9563,9 +9574,25 @@ function AdminPage() {
           {activeTab === 'seats' && <SeatArrangement apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
           {activeTab === 'studentAttendance' && <AttendanceManager apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
           {activeTab === 'staffAttendance' && <AdminStaffAttendance apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
-          {(adminUser?.role === 'principal' || adminUser?.role === 'developer') && activeTab === 'certificates' && <CertificateGenerator apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
+          {(adminUser?.role === 'principal' || adminUser?.role === 'developer') && activeTab === 'certificates' && (
+            <CertificateGenerator
+              apiUrl={API_URL}
+              token={localStorage.getItem('adminToken')}
+              schoolProfile={schoolProfile}
+              onOpenDropboxWithPen={(pen) => {
+                setDropboxInitialPen(pen || '');
+                setStudentDirectoryViewMode('sendToDropbox');
+                navigateToTab('students');
+              }}
+            />
+          )}
           {(adminUser?.role === 'principal' || adminUser?.role === 'developer') && activeTab === 'communication' && <CommunicationHub apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
           {(adminUser?.role === 'principal' || adminUser?.role === 'developer') && activeTab === 'wallet' && <WalletDashboard apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
+          {activeTab === 'expenses' && <ExpenseLedger apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
+          {activeTab === 'library' && <LibraryManager apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
+          {activeTab === 'transport' && <TransportManager apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
+          {activeTab === 'supportTickets' && <SupportTicketsManager apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
+          {(adminUser?.role === 'principal' || adminUser?.role === 'developer') && activeTab === 'saasBilling' && <SaasBillingManager apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
           {activeTab === 'domains' && <DomainManager apiUrl={API_URL} token={localStorage.getItem('adminToken')} />}
 
           {(adminUser?.role === 'principal' || adminUser?.role === 'developer') && activeTab === 'tenders' && renderTendersTab()}
@@ -10093,6 +10120,7 @@ function AdminPage() {
                   activeClassList={activeClassList}
                   formatClassDisplay={formatClassGradeDisplay}
                   schoolName={schoolProfile?.name || ''}
+                  initialPen={dropboxInitialPen}
                   onDropboxSuccess={() => fetchStudents()}
                 />
               ) : studentDirectoryViewMode === 'inactivate' ? (

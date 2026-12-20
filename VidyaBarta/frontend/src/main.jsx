@@ -59,3 +59,10 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <SpeedInsights />
   </React.StrictMode>
 );
+
+// Register Service Worker in production builds for PWA installability & offline shell
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}

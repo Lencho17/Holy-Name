@@ -687,15 +687,15 @@
     }
 
     /* Dashboard stat cards */
-    .grid.grid-cols-1.sm\\:grid-cols-2.lg\\:grid-cols-4 {
+    .grid.grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4 {
         gap: 0.75rem !important;
     }
 
-    .grid.grid-cols-1.sm\\:grid-cols-2.lg\\:grid-cols-4 > div {
+    .grid.grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4 > div {
         padding: 1.25rem !important;
     }
 
-    .grid.grid-cols-1.sm\\:grid-cols-2.lg\\:grid-cols-4 h3.text-4xl {
+    .grid.grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4 h3.text-4xl {
         font-size: 2rem !important;
     }
 
@@ -781,7 +781,7 @@
     }
 
     /* Stack stat cards fully */
-    .grid.grid-cols-1.sm\\:grid-cols-2.lg\\:grid-cols-4 > div {
+    .grid.grid-cols-1.sm\:grid-cols-2.lg\:grid-cols-4 > div {
         padding: 1rem !important;
     }
 }

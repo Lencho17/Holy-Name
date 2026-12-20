@@ -268,10 +268,22 @@ export const SiteDataProvider = ({ children }) => {
   useEffect(() => {
     let retryCount = 0;
     const maxRetries = 5;
+    let isDisposed = false;
+    let retryTimerId = null;
+    let activeController = null;
+    let activeRequestId = 0;
 
     const fetchContent = async (isRetry = false) => {
+      if (isDisposed) return;
       // Prevents polling from overwriting local state right after a manual save
       if (!isRetry && Date.now() - lastSaveRef.current < 10000) return;
+
+      if (activeController) {
+        activeController.abort();
+      }
+      activeController = new AbortController();
+      const requestId = ++activeRequestId;
+      const { signal } = activeController;
 
       try {
         const urlParams = new URLSearchParams(window.location.search);
@@ -295,13 +307,22 @@ export const SiteDataProvider = ({ children }) => {
         const headers = authToken ? { 'Authorization': `Bearer ${authToken}` } : {};
 
         const endpointUrl = `${API_URL}/content?domain=${encodeURIComponent(targetDomain)}&target=${encodeURIComponent(targetDomain)}&timestamp=${new Date().getTime()}`;
-        console.log(`Fetching from endpoint: ${endpointUrl}`);
         
         const [res, classesRes, schoolClassesRes] = await Promise.all([
-          axios.get(endpointUrl, { headers }),
-          axios.get(`${API_URL}/classes/global?t=${Date.now()}`, { headers }).catch(() => ({ data: [] })),
-          adminToken ? axios.get(`${API_URL}/classes/school?t=${Date.now()}`, { headers }).catch(() => ({ data: [] })) : Promise.resolve({ data: [] })
+          axios.get(endpointUrl, { headers, signal }),
+          axios.get(`${API_URL}/classes/global?t=${Date.now()}`, { headers, signal }).catch((err) => {
+            if (axios.isCancel(err) || err?.name === 'CanceledError') throw err;
+            return { data: [] };
+          }),
+          adminToken
+            ? axios.get(`${API_URL}/classes/school?t=${Date.now()}`, { headers, signal }).catch((err) => {
+                if (axios.isCancel(err) || err?.name === 'CanceledError') throw err;
+                return { data: [] };
+              })
+            : Promise.resolve({ data: [] })
         ]);
+
+        if (isDisposed || requestId !== activeRequestId) return;
 
         if (classesRes && classesRes.data && Array.isArray(classesRes.data)) {
           setGlobalClasses(sortClasses(classesRes.data, c => c.name));
@@ -353,6 +374,9 @@ export const SiteDataProvider = ({ children }) => {
         retryCount = 0; // Reset on success
         setLoading(false);
       } catch (error) {
+        if (isDisposed || axios.isCancel(error) || error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED') {
+          return;
+        }
         if (error.response?.status === 404 && error.response?.data?.isNotFound) {
           setSchoolProfile({ isNotFound: true });
           setLoading(false);
@@ -363,8 +387,7 @@ export const SiteDataProvider = ({ children }) => {
         if (retryCount < maxRetries) {
           retryCount++;
           const delay = Math.min(2000 * Math.pow(2, retryCount - 1), 32000);
-          console.log(`Backend cold start detected. Retry ${retryCount}/${maxRetries} in ${delay / 1000}s...`);
-          setTimeout(() => fetchContent(true), delay);
+          retryTimerId = setTimeout(() => fetchContent(true), delay);
         } else {
           // Give up retrying and show whatever defaults we have
           console.warn('Max retries reached. Showing default content.');
@@ -375,7 +398,12 @@ export const SiteDataProvider = ({ children }) => {
 
     fetchContent();
     const interval = setInterval(fetchContent, 60000); // Poll every 60 seconds (less frequent)
-    return () => clearInterval(interval);
+    return () => {
+      isDisposed = true;
+      clearInterval(interval);
+      if (retryTimerId) clearTimeout(retryTimerId);
+      if (activeController) activeController.abort();
+    };
   }, []);
 
   // Save content to backend (called from admin panel)

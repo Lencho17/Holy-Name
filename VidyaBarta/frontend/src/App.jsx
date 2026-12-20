@@ -92,6 +92,7 @@ const BelowSocialbtn = React.lazy(() => import("./Components/BelowSocialbtn"));
 const Appointment = React.lazy(() => import("./Components/Appointment"));
 const UdiseStudentForm = React.lazy(() => import("./Components/UdiseStudentForm"));
 const PaymentStatus = React.lazy(() => import("./Components/PaymentStatus"));
+const VerifyCertificate = React.lazy(() => import("./Components/VerifyCertificate"));
 
 const Login = React.lazy(() => import("./Components/Login"));
 const StaffSignUp = React.lazy(() => import("./Components/StaffSignUp"));
@@ -337,6 +338,7 @@ function App() {
         <Route path="admission/checkout/:refNum" element={<Suspense fallback={<SuspenseFallback />}><AdmissionCheckout /></Suspense>} />
         <Route path="admission-tracker" element={<Suspense fallback={<SuspenseFallback />}><AdmissionTracker /></Suspense>} />
         <Route path="payment-status" element={<Suspense fallback={<SuspenseFallback />}><PaymentStatus /></Suspense>} />
+        <Route path="verify/certificate/:token" element={<Suspense fallback={<SuspenseFallback />}><VerifyCertificate /></Suspense>} />
         
         <Route path="admin/*" element={<ProtectedRoute role="admin" />}>
           <Route path="*" element={<Suspense fallback={<SuspenseFallback />}><AdminPage /></Suspense>} />
@@ -351,7 +353,7 @@ function App() {
         </Route>
         
         {/* Super Admin routes */}
-        <Route path="superadmin" element={<ProtectedRoute role="admin" />}>
+        <Route path="superadmin" element={<ProtectedRoute role="superadmin" />}>
           <Route element={<SuperAdminLayout />}>
             <Route index element={<SA.Dashboard />} />
             <Route path="schools" element={<SA.Schools />} />
@@ -413,6 +415,7 @@ function App() {
           <Route path="excellence" element={<Suspense fallback={<SuspenseFallback />}><CenterOfExcellence /></Suspense>} />
           <Route path="appointment" element={<Suspense fallback={<SuspenseFallback />}><Appointment /></Suspense>} />
           <Route path="payment-status" element={<Suspense fallback={<SuspenseFallback />}><PaymentStatus /></Suspense>} />
+          <Route path="verify/certificate/:token" element={<Suspense fallback={<SuspenseFallback />}><VerifyCertificate /></Suspense>} />
         </Route>
         
         <Route path="adminLogin" element={<ExternalRedirect to={getCentralLoginUrl()} />} />
@@ -441,6 +444,7 @@ function App() {
           <Route path="admission-tracker" element={<Suspense fallback={<SuspenseFallback />}><AdmissionTracker /></Suspense>} />
           <Route path="admission/checkout/:refNum" element={<Suspense fallback={<SuspenseFallback />}><AdmissionCheckout /></Suspense>} />
           <Route path="payment-status" element={<Suspense fallback={<SuspenseFallback />}><PaymentStatus /></Suspense>} />
+          <Route path="verify/certificate/:token" element={<Suspense fallback={<SuspenseFallback />}><VerifyCertificate /></Suspense>} />
         </Route>
       </Route>
     )

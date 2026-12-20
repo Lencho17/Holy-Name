@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SiteDataContext } from '../context/SiteDataContext';
 import { FaUser, FaSignOutAlt, FaBook, FaCheckDouble, FaSearch } from 'react-icons/fa';
+import TeacherHomeworkPanel from './TeacherHomeworkPanel';
 
 function TeacherPortal() {
   const { schoolProfile, API_URL } = useContext(SiteDataContext);
@@ -296,6 +297,14 @@ function TeacherPortal() {
             <span className="material-symbols-outlined text-[20px]">fact_check</span>
             Class Teacher Review
           </button>
+
+          <button 
+            onClick={() => setActiveTab('homework')}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors font-medium text-sm ${activeTab === 'homework' ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}
+          >
+            <span className="material-symbols-outlined text-[20px]">menu_book</span>
+            Homework &amp; Study Material
+          </button>
         </nav>
 
         <div className="p-4 border-t border-gray-100">
@@ -323,12 +332,18 @@ function TeacherPortal() {
         <div className="max-w-6xl mx-auto">
           <div className="mb-8">
             <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
-              {activeTab === 'subject-marks' ? 'Subject Marks Entry' : 'Class Teacher Review'}
+              {activeTab === 'subject-marks'
+                ? 'Subject Marks Entry'
+                : activeTab === 'homework'
+                  ? 'Homework, Syllabus & Study Materials'
+                  : 'Class Teacher Review'}
             </h1>
             <p className="text-gray-500">
-              {activeTab === 'subject-marks' 
-                ? 'Enter and submit marks for the subjects you teach.' 
-                : 'Review, modify, and confirm marks for your assigned class.'}
+              {activeTab === 'subject-marks'
+                ? 'Enter and submit marks for the subjects you teach.'
+                : activeTab === 'homework'
+                  ? 'Publish class homework, syllabi, worksheets, and study handouts for students.'
+                  : 'Review, modify, and confirm marks for your assigned class.'}
             </p>
           </div>
 
@@ -593,6 +608,15 @@ function TeacherPortal() {
                  </div>
                 )}
               </div>
+            )}
+
+            {activeTab === 'homework' && (
+              <TeacherHomeworkPanel
+                apiUrl={API_URL}
+                token={localStorage.getItem('staffToken') || localStorage.getItem('adminToken')}
+                assignments={assignments}
+                staffData={staffData}
+              />
             )}
             
           </div>

@@ -380,8 +380,17 @@ router.get('/packages', protect, async (req, res) => {
 router.post('/packages', protect, async (req, res) => {
   try {
     if (req.user.role !== 'developer' && req.user.role !== 'superadmin') return res.status(403).json({ message: 'Forbidden' });
-    const { name, features } = req.body;
-    const { data, error } = await supabase.from('packages').insert({ name, features }).select().single();
+    const { name, features, max_students, max_staff, monthly_price, annual_price, gst_percentage } = req.body;
+    const payload = {
+      name,
+      features,
+      ...(max_students !== undefined && { max_students: Number(max_students) || 500 }),
+      ...(max_staff !== undefined && { max_staff: Number(max_staff) || 50 }),
+      ...(monthly_price !== undefined && { monthly_price: Number(monthly_price) || 0 }),
+      ...(annual_price !== undefined && { annual_price: Number(annual_price) || 0 }),
+      ...(gst_percentage !== undefined && { gst_percentage: Number(gst_percentage) ?? 18 }),
+    };
+    const { data, error } = await supabase.from('packages').insert(payload).select().single();
     if (error) throw error;
     res.status(201).json(data);
   } catch (error) { res.status(500).json({ message: 'Server error', error: error.message }); }
@@ -391,8 +400,14 @@ router.post('/packages', protect, async (req, res) => {
 router.put('/packages/:id', protect, async (req, res) => {
   try {
     if (req.user.role !== 'developer' && req.user.role !== 'superadmin') return res.status(403).json({ message: 'Forbidden' });
-    const { name, features } = req.body;
-    const { data, error } = await supabase.from('packages').update({ name, features }).eq('id', req.params.id).select().single();
+    const { name, features, max_students, max_staff, monthly_price, annual_price, gst_percentage } = req.body;
+    const updates = { name, features };
+    if (max_students !== undefined) updates.max_students = Number(max_students) || 500;
+    if (max_staff !== undefined) updates.max_staff = Number(max_staff) || 50;
+    if (monthly_price !== undefined) updates.monthly_price = Number(monthly_price) || 0;
+    if (annual_price !== undefined) updates.annual_price = Number(annual_price) || 0;
+    if (gst_percentage !== undefined) updates.gst_percentage = Number(gst_percentage) ?? 18;
+    const { data, error } = await supabase.from('packages').update(updates).eq('id', req.params.id).select().single();
     if (error) throw error;
     res.json(data);
   } catch (error) { res.status(500).json({ message: 'Server error', error: error.message }); }

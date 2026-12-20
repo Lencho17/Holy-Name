@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test": "node --test tests/admitCardEngine.test.js tests/apply2.test.js tests/autoTimetable.test.js tests/centralStudentDb.test.js tests/connectedWorkflows.test.js tests/envAuth.test.js tests/feesRoutes.test.js tests/improvement2.test.js tests/marksheets.test.js tests/paymentFeatures.test.js tests/placeholderScheduling.test.js tests/reconciliationEngine.test.js tests/routeSecurity.test.js tests/securityHardening.test.js tests/suite234Features.test.js",
+    "test:integration": "node tests/examScheduling.test.js && node tests/semesterFeeOptions.test.js && node tests/verifyDatabasesFetching.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
@@ -14,23 +16,19 @@
     "cloudinary": "^2.9.0",
     "compression": "^1.8.1",
     "cors": "^2.8.5",
-    "crypto": "^1.0.1",
     "csv-parser": "^3.2.1",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
     "express-rate-limit": "^8.3.1",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongodb": "^7.1.1",
     "mongoose": "^8.5.0",
     "morgan": "^1.10.1",
     "multer": "^1.4.5-lts.1",
     "multer-storage-cloudinary": "^4.0.0",
     "node-fetch": "^2.7.0",
     "nodemailer": "^9.0.3",
-    "pg": "^8.22.0",
     "postgres": "^3.4.9",
-    "razorpay": "^2.9.6",
     "xlsx": "^0.18.5"
   }
 }

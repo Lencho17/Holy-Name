@@ -48,6 +48,11 @@ const grievancesRoutes = require('./routes/grievances');
 const systemRoutes = require('./routes/system');
 const announcementsRoutes = require('./routes/announcements');
 const superadminAnnouncementsRoutes = require('./routes/superadminAnnouncements');
+const supportTicketsRoutes = require('./routes/supportTickets');
+const libraryRoutes = require('./routes/library');
+const transportRoutes = require('./routes/transport');
+const expensesRoutes = require('./routes/expenses');
+const saasBillingRoutes = require('./routes/saasBilling');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -66,6 +71,7 @@ app.use(compression());
 // HTTP security headers
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }, // allow images to load from frontend
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   contentSecurityPolicy: false, // disable for dev flexibility; tighten in production
 }));
 
@@ -151,8 +157,21 @@ app.use(auditLogger);
 // API ROUTES
 // ============================================
 
-app.use('/api/auth/login', authLimiter);
-app.use('/api/auth/request-otp', authLimiter);
+[
+  '/api/auth/login',
+  '/api/auth/staff-login',
+  '/api/auth/refresh',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+  '/api/auth/request-otp',
+  '/api/auth/apply-admin',
+  '/api/auth/verify-admin-otp',
+  '/api/auth/apply-staff',
+  '/api/auth/verify-staff-otp',
+  '/api/student-auth/login',
+  '/api/student-auth/reset-password',
+  '/api/employee-auth/login',
+].forEach((authPath) => app.use(authPath, authLimiter));
 app.use('/api/auth', apiLimiter, authRoutes);
 app.use('/api/fees', apiLimiter, feesRoutes);
 app.use('/api/exams', apiLimiter, examsRoutes);
@@ -199,6 +218,11 @@ app.use('/api/holidays', apiLimiter, holidayRoutes);
 app.use('/api/system', apiLimiter, systemRoutes);
 app.use('/api/announcements', apiLimiter, announcementsRoutes);
 app.use('/api/superadmin/announcements', apiLimiter, superadminAnnouncementsRoutes);
+app.use('/api/support-tickets', apiLimiter, supportTicketsRoutes);
+app.use('/api/library', apiLimiter, libraryRoutes);
+app.use('/api/transport', apiLimiter, transportRoutes);
+app.use('/api/expenses', apiLimiter, expensesRoutes);
+app.use('/api/saas-billing', apiLimiter, saasBillingRoutes);
 
 // Dynamic Favicon Route for Googlebot
 app.use('/api/favicon', require('./routes/favicon'));
@@ -243,6 +267,25 @@ const validateEnvironment = () => {
   const missing = required.filter(v => !process.env[v]);
   if (missing.length > 0) {
     console.warn(`Missing required environment variables: ${missing.join(', ')}`);
+  }
+
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    console.warn('Warning: SUPABASE_SERVICE_ROLE_KEY is unset; backend queries fall back to anon key.');
+  }
+
+  if (process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) {
+    console.warn('Security Warning: JWT_SECRET is shorter than 32 characters. Rotate to a strong random secret.');
+  }
+
+  if (!process.env.SUPERADMIN_EMAIL || !process.env.SUPERADMIN_PASSWORD) {
+    console.warn('Info: SUPERADMIN_EMAIL/SUPERADMIN_PASSWORD unset; env SuperAdmin login is disabled.');
+  }
+
+  if (isProduction) {
+    const critical = ['JWT_SECRET', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'].filter(v => !process.env[v]);
+    if (critical.length > 0) {
+      throw new Error(`Refusing production startup without critical env variables: ${critical.join(', ')}`);
+    }
   }
 };
 

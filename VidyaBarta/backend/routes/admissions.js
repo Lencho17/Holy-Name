@@ -1,6 +1,8 @@
 const express = require('express');
 const supabase = require('../config/supabase');
 const { protect } = require('../middleware/auth');
+const { resolveSchoolIdFromAuth } = require('../utils/envAuth');
+const { sanitizeFilterValue } = require('../utils/sanitizeFilter');
 const { submissionLimiter } = require('../middleware/rateLimiters');
 const { transporter } = require('../utils/mailer');
 const { upload, uploadToCloudinary } = require('../middleware/upload');
@@ -388,6 +390,8 @@ router.get('/status', async (req, res) => {
   try {
     const { q, school_id } = req.query;
     if (!q) return res.status(400).json({ message: 'Query parameter required' });
+    const safeQUpper = sanitizeFilterValue(q).toUpperCase();
+    const safeQLower = sanitizeFilterValue(q).toLowerCase();
 
     let applicationData = null;
 
@@ -395,7 +399,7 @@ router.get('/status', async (req, res) => {
     const { data: student, error: studentError } = await supabase
       .from('students')
       .select('*')
-      .or(`admission_id.eq."${q.toUpperCase().trim()}",email.eq."${q.toLowerCase().trim()}"`)
+      .or(`admission_id.eq."${safeQUpper}",email.eq."${safeQLower}"`)
       .maybeSingle();
 
     if (student && student.readmission_deadline) {
@@ -417,7 +421,7 @@ router.get('/status', async (req, res) => {
       const { data: application, error: appError } = await supabase
         .from('admissions')
         .select('*')
-        .or(`reference_number.eq."${q.toUpperCase().trim()}",email.eq."${q.toLowerCase().trim()}"`)
+        .or(`reference_number.eq."${safeQUpper}",email.eq."${safeQLower}"`)
         .maybeSingle();
 
       if (appError || !application) {
@@ -484,11 +488,12 @@ router.get('/status', async (req, res) => {
     // Also check if an admission transaction exists in transactions table
     let latestTx = null;
     try {
-      const refToSearch = applicationData.reference_number || q.trim();
+      const refToSearch = sanitizeFilterValue(applicationData.reference_number || q.trim());
+      const safeUpiTx = sanitizeFilterValue(applicationData.upi_transaction_id || 'NONE') || 'NONE';
       const { data: txData } = await supabase
         .from('transactions')
         .select('*')
-        .or(`fee_record_id.eq.ADMISSION-${refToSearch},sbi_reference_id.eq.${applicationData.upi_transaction_id || 'NONE'}`)
+        .or(`fee_record_id.eq.ADMISSION-${refToSearch},sbi_reference_id.eq.${safeUpiTx}`)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -969,11 +974,16 @@ router.get('/', protect, async (req, res) => {
     const status = req.query.status;
     const search = req.query.search;
 
+    const schoolId = await resolveSchoolIdFromAuth(req, supabase);
     let query = supabase.from('admissions').select('*', { count: 'exact' });
 
+    if (schoolId) query = query.eq('school_id', schoolId);
     if (status) query = query.eq('status', status);
     if (search) {
-      query = query.or(`student_name.ilike.%${search}%,reference_number.ilike.%${search}%,email.ilike.%${search}%,contact_number.ilike.%${search}%`);
+      const safeSearch = sanitizeFilterValue(search);
+      if (safeSearch) {
+        query = query.or(`student_name.ilike.%${safeSearch}%,reference_number.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%,contact_number.ilike.%${safeSearch}%`);
+      }
     }
     
     const { data: admissions, count, error } = await query
@@ -983,8 +993,14 @@ router.get('/', protect, async (req, res) => {
     if (error) throw error;
 
     // Summary Stats
-    const { count: acceptedCount } = await supabase.from('admissions').select('id', { count: 'exact', head: true }).eq('status', 'accepted');
-    const { count: pendingCount } = await supabase.from('admissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+    let accQ = supabase.from('admissions').select('id', { count: 'exact', head: true }).eq('status', 'accepted');
+    let pendQ = supabase.from('admissions').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+    if (schoolId) {
+      accQ = accQ.eq('school_id', schoolId);
+      pendQ = pendQ.eq('school_id', schoolId);
+    }
+    const { count: acceptedCount } = await accQ;
+    const { count: pendingCount } = await pendQ;
     
     res.json({
       data: admissions,
@@ -1012,7 +1028,10 @@ router.delete('/bulk', protect, async (req, res) => {
     if (!Array.isArray(ids) || ids.length === 0) {
       return res.status(400).json({ message: 'No IDs provided' });
     }
-    const { error } = await supabase.from('admissions').delete().in('id', ids);
+    const schoolId = await resolveSchoolIdFromAuth(req, supabase);
+    let delQ = supabase.from('admissions').delete().in('id', ids);
+    if (schoolId) delQ = delQ.eq('school_id', schoolId);
+    const { error } = await delQ;
     if (error) throw error;
     res.json({ message: `${ids.length} applications deleted successfully` });
   } catch (error) {
@@ -1044,10 +1063,12 @@ router.post('/checkout/:refNum', async (req, res) => {
     const cleanTxId = cleanUtr(transactionId);
 
     // 1. UNIQUE CHECK: Prevent duplicate transaction ID across database
+    const safeCleanTx = sanitizeFilterValue(cleanTxId);
+    const safeRawTx = sanitizeFilterValue(transactionId.trim());
     const { data: existingTxns } = await supabase
       .from('transactions')
       .select('id, sbi_reference_id, status')
-      .or(`sbi_reference_id.eq.${cleanTxId},sbi_reference_id.eq.${transactionId.trim()}`)
+      .or(`sbi_reference_id.eq.${safeCleanTx},sbi_reference_id.eq.${safeRawTx}`)
       .limit(1);
 
     if (existingTxns && existingTxns.length > 0) {

@@ -16,6 +16,7 @@ const {
   updateCentralStudentFeeState,
   syncCentralStudentFeeSummary,
 } = require('../services/centralStudentService');
+const { sanitizeFilterValue } = require('../utils/sanitizeFilter');
 const { 
   parseBankStatementCsv, 
   matchTransactionsWithStatement, 
@@ -484,10 +485,12 @@ router.post('/submit-transaction', async (req, res) => {
 
     // 1. UNIQUE CHECK: Check if this transaction ID has already been recorded in the database
     // We check both raw and cleaned UTR in sbi_reference_id and order_id
+    const safeCleanTx = sanitizeFilterValue(cleanTxId);
+    const safeRawTx = sanitizeFilterValue(transactionId.trim());
     const { data: existingTxns } = await supabase
       .from('transactions')
       .select('id, sbi_reference_id, student_id, status, created_at')
-      .or(`sbi_reference_id.eq.${cleanTxId},sbi_reference_id.eq.${transactionId.trim()}`)
+      .or(`sbi_reference_id.eq.${safeCleanTx},sbi_reference_id.eq.${safeRawTx}`)
       .limit(1);
 
     if (existingTxns && existingTxns.length > 0) {

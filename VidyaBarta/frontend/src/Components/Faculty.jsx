@@ -75,7 +75,7 @@ function Faculty() {
                   <FaGraduationCap className="text-indigo-500" size={14} />
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-[9px] text-gray-400 font-semibold uppercase tracking-wider">Qualification</span>
+                  <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider">Qualification</span>
                   <span className="text-sm text-gray-600 leading-tight font-medium">{member.EduQua}</span>
                 </div>
               </div>
@@ -87,7 +87,7 @@ function Faculty() {
                   <FaChalkboardTeacher className="text-amber-500" size={14} />
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-[9px] text-gray-400 font-semibold uppercase tracking-wider">Experience</span>
+                  <span className="text-xs text-gray-500 font-semibold uppercase tracking-wider">Experience</span>
                   <span className="text-sm text-gray-600 leading-tight font-medium">{experience}</span>
                 </div>
               </div>

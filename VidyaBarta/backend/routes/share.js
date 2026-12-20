@@ -49,7 +49,12 @@ router.get('/:id', async (req, res) => {
 
     const { title = 'Holy Name School', description: desc = '', image_url: image = '', page_path: page = '/' } = link;
     const clientUrl = (process.env.CLIENT_URL || 'https://holynamehsschool.in').replace(/\/$/, '');
-    const redirectUrl = `${clientUrl}${page.startsWith('/') ? page : '/' + page}`;
+    // Prevent open redirect / protocol-relative URLs (e.g. //evil.com or https://evil.com)
+    const rawPage = String(page || '/').trim();
+    const safeRelativePath = /^https?:\/\//i.test(rawPage) || rawPage.startsWith('//')
+      ? '/'
+      : `/${rawPage.replace(/^\/+/, '')}`;
+    const redirectUrl = `${clientUrl}${safeRelativePath}`;
 
     const safe = (str) => String(str || '')
       .replace(/&/g, '&amp;')
@@ -88,7 +93,7 @@ router.get('/:id', async (req, res) => {
 
   <!-- Redirect -->
   <meta http-equiv="refresh" content="0; url=${safeRedirect}" />
-  <script>window.location.replace("${redirectUrl.replace(/"/g, '\\"')}");</script>
+  <script>window.location.replace(${JSON.stringify(redirectUrl)});</script>
 </head>
 <body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f8fafc;">
   <div style="text-align:center;padding:2rem;">

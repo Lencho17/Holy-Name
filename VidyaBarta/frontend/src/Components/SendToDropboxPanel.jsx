@@ -109,6 +109,12 @@ const SendToDropboxPanel = ({
   };
 
   useEffect(() => {
+    if (initialPen) {
+      setPenInput(initialPen);
+    }
+  }, [initialPen]);
+
+  useEffect(() => {
     const el = infoDialogRef.current;
     if (!el) return;
     if (infoOpen) {

@@ -1,6 +1,7 @@
 const express = require('express');
 const supabase = require('../config/supabase');
 const { protect, optionalProtect } = require('../middleware/auth');
+const { submissionLimiter } = require('../middleware/rateLimiters');
 const { sendEmail } = require('../utils/mailer');
 
 const router = express.Router();
@@ -649,8 +650,8 @@ router.post('/gallery-view', async (req, res) => {
   }
 });
 
-// POST /api/content/upload-tender-pdf — public, upload tender bid PDF to Supabase (Replaces GitHub)
-router.post('/upload-tender-pdf', (req, res) => {
+// POST /api/content/upload-tender-pdf — public, upload tender bid PDF to Supabase (rate-limited)
+router.post('/upload-tender-pdf', submissionLimiter, (req, res) => {
   uploadPdf(req, res, async (err) => {
     if (err) {
       console.error('[TENDER PDF MULTER ERROR]:', err.message);

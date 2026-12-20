@@ -55,11 +55,11 @@ function Header() {
                 {schoolProfile?.name || "School"}
               </h1>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[9px] sm:text-[10px] tracking-widest uppercase font-bold text-primary">
+                <span className="text-[11px] sm:text-xs tracking-wider uppercase font-bold text-primary">
                   {schoolProfile?.punchLine || "Let Your Light Shine"}
                 </span>
-                <span className="hidden md:flex items-center text-[10px] text-slate-400 dark:text-slate-500 gap-1 border-l border-slate-300 dark:border-slate-600 pl-2">
-                  <span className="material-symbols-outlined text-[12px]">
+                <span className="hidden md:flex items-center text-xs text-slate-500 dark:text-slate-400 gap-1 border-l border-slate-300 dark:border-slate-600 pl-2">
+                  <span className="material-symbols-outlined text-xs">
                     call
                   </span>{" "}
                   {schoolProfile?.phone || "6901055733"}

@@ -74,7 +74,7 @@ const IDCardViewer = ({ student, onClose, schoolProfile }) => {
     <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
         <div className="flex justify-between items-center p-4 border-b border-gray-100">
-          <h3 className="font-bold text-gray-800 flex items-center gap-2">
+          <h3 className="font-bold text-gray-800 flex items-center gap-2 mb-0">
             <FaIdBadge className="text-blue-600" /> ID Card Preview
           </h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-2">
@@ -84,10 +84,10 @@ const IDCardViewer = ({ student, onClose, schoolProfile }) => {
         
         <div className="p-6 flex flex-col items-center bg-gray-50">
           {/* Visual representation of ID card */}
-          <div ref={cardRef} className="w-[210px] h-[330px] bg-white shadow-lg rounded-xl overflow-hidden border border-gray-200 relative flex flex-col">
+          <div ref={cardRef} className="w-[220px] min-h-[330px] bg-white shadow-lg rounded-xl overflow-hidden border border-gray-200 relative flex flex-col">
             <div className="bg-blue-900 text-white text-center py-3 px-2 flex-shrink-0">
-              <h4 className="font-bold text-[11px] leading-tight uppercase tracking-wider">{schoolProfile?.name || 'Our School'}</h4>
-              <p className="text-[8px] opacity-80 uppercase mt-1">Student ID Card</p>
+              <h4 className="font-bold text-xs leading-tight uppercase tracking-wider mb-0">{schoolProfile?.name || 'Our School'}</h4>
+              <p className="text-[11px] opacity-85 uppercase mt-1 mb-0">Student ID Card</p>
             </div>
             
             <div className="flex-1 flex flex-col items-center px-4 py-4">
@@ -103,7 +103,7 @@ const IDCardViewer = ({ student, onClose, schoolProfile }) => {
                 {student.student_name || student.name}
               </h5>
               
-              <div className="w-full space-y-2 text-[10px]">
+              <div className="w-full space-y-2 text-[11px]">
                 <div className="flex justify-between border-b border-gray-100 pb-1">
                   <span className="text-gray-500 font-medium">ID / Roll No:</span>
                   <span className="font-bold text-gray-800">{student.admissionId || student.rollNumber || student.admission_id || 'N/A'}</span>
@@ -123,7 +123,7 @@ const IDCardViewer = ({ student, onClose, schoolProfile }) => {
               </div>
             </div>
 
-            <div className="bg-blue-900 text-white text-center py-2 px-2 text-[6px] uppercase tracking-widest mt-auto">
+            <div className="bg-blue-900 text-white text-center py-2 px-2 text-[10px] uppercase tracking-wider mt-auto">
               Property of {schoolProfile?.name || 'School'}
             </div>
           </div>

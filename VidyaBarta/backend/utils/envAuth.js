@@ -67,7 +67,8 @@ function isEnvSuperadminDecoded(decoded) {
  * skipping database UUID lookups when acting as the env SuperAdmin.
  */
 async function resolveSchoolIdFromAuth(req, supabase) {
-  let school_id = req.user?.school_id || req.query?.school_id || req.body?.school_id;
+  const isSuper = req.user?.role === 'superadmin' || req.user?.role === 'developer';
+  let school_id = req.user?.school_id || (isSuper ? (req.query?.school_id || req.body?.school_id) : null);
   if (!school_id && req.headers?.authorization && req.headers.authorization.startsWith('Bearer')) {
     try {
       const token = req.headers.authorization.split(' ')[1];
@@ -85,6 +86,9 @@ async function resolveSchoolIdFromAuth(req, supabase) {
   if (!school_id && req.user?.id && req.user.id !== ENV_SUPERADMIN_ID) {
     const { data: admin } = await supabase.from('admins').select('school_id').eq('id', req.user.id).maybeSingle();
     if (admin?.school_id) school_id = admin.school_id;
+  }
+  if (!school_id && (!req.user || isSuper)) {
+    school_id = req.query?.school_id || req.body?.school_id || null;
   }
   return school_id || null;
 }

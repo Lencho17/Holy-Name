@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "intents": {
+    "inline:saas-landing-page-loads-cleanly-with-no-race-con-2501979e": {
+      "id": "inline:saas-landing-page-loads-cleanly-with-no-race-con-2501979e",
+      "statement": "SaaS landing page loads cleanly with no race condition after AbortController fix",
+      "state": "proved",
+      "declaredAt": 1797797864724,
+      "binding": {
+        "kind": "allOf",
+        "predicates": [
+          {
+            "kind": "settled"
+          },
+          {
+            "kind": "state",
+            "store": "navigation",
+            "path": "path",
+            "equals": "/"
+          }
+        ]
+      },
+      "provenBy": {
+        "verdictId": "reticle_assert:1797797866378",
+        "grade": "presence",
+        "at": 1797797866378
+      }
+    },
+    "inline:unauthenticated-user-visiting-superadmin-is-redi-b983a4f2": {
+      "id": "inline:unauthenticated-user-visiting-superadmin-is-redi-b983a4f2",
+      "statement": "Unauthenticated user visiting /superadmin is redirected to /login",
+      "state": "proved",
+      "declaredAt": 1797797871478,
+      "binding": {
+        "kind": "allOf",
+        "predicates": [
+          {
+            "kind": "settled"
+          },
+          {
+            "kind": "state",
+            "store": "navigation",
+            "path": "path",
+            "equals": "/login"
+          },
+          {
+            "kind": "state",
+            "store": "authSession",
+            "path": "hasAdminToken",
+            "equals": false
+          }
+        ]
+      },
+      "surface": {
+        "route": "/login"
+      },
+      "provenBy": {
+        "verdictId": "reticle_assert:1797797871481",
+        "grade": "presence",
+        "at": 1797797871481
+      }
+    },
+    "inline:unauthenticated-user-visiting-admin-is-redirecte-689c4929": {
+      "id": "inline:unauthenticated-user-visiting-admin-is-redirecte-689c4929",
+      "statement": "Unauthenticated user visiting /admin is redirected to /login",
+      "state": "proved",
+      "declaredAt": 1797797876539,
+      "binding": {
+        "kind": "allOf",
+        "predicates": [
+          {
+            "kind": "settled"
+          },
+          {
+            "kind": "state",
+            "store": "navigation",
+            "path": "path",
+            "equals": "/login"
+          }
+        ]
+      },
+      "surface": {
+        "route": "/login"
+      },
+      "provenBy": {
+        "verdictId": "reticle_assert:1797797876541",
+        "grade": "presence",
+        "at": 1797797876541
+      }
+    },
+    "inline:submitting-invalid-credentials-on-login-returns-0d575012": {
+      "id": "inline:submitting-invalid-credentials-on-login-returns-0d575012",
+      "statement": "Submitting invalid credentials on /login returns 401 and leaves authSession unauthenticated",
+      "state": "proved",
+      "declaredAt": 1797797876741,
+      "binding": {
+        "kind": "allOf",
+        "predicates": [
+          {
+            "kind": "net",
+            "urlContains": "/auth/login",
+            "status": 401
+          },
+          {
+            "kind": "state",
+            "store": "authSession",
+            "path": "hasAdminToken",
+            "equals": false
+          }
+        ]
+      },
+      "surface": {
+        "route": "/login",
+        "files": [
+          "src/Components/Login.jsx"
+        ]
+      },
+      "provenBy": {
+        "verdictId": "reticle_act_and_wait:1797797877759",
+        "grade": "net",
+        "at": 1797797877759
+      }
+    },
+    "inline:student-login-route-renders-and-settles-cleanly-8197c11c": {
+      "id": "inline:student-login-route-renders-and-settles-cleanly-8197c11c",
+      "statement": "STUDENT_LOGIN route renders and settles cleanly",
+      "state": "declared",
+      "declaredAt": 1797797878225
+    },
+    "inline:admission-route-renders-and-settles-cleanly-7ef6db36": {
+      "id": "inline:admission-route-renders-and-settles-cleanly-7ef6db36",
+      "statement": "ADMISSION route renders and settles cleanly",
+      "state": "declared",
+      "declaredAt": 1797797879590
+    },
+    "inline:school-preview-route-renders-and-settles-cleanly-3cf24206": {
+      "id": "inline:school-preview-route-renders-and-settles-cleanly-3cf24206",
+      "statement": "SCHOOL_PREVIEW route renders and settles cleanly",
+      "state": "declared",
+      "declaredAt": 1797797880634
+    },
+    "inline:student-login-route-renders-expected-content-e5c262fc": {
+      "id": "inline:student-login-route-renders-expected-content-e5c262fc",
+      "statement": "STUDENT_LOGIN route renders expected content",
+      "state": "proved",
+      "declaredAt": 1797797895597,
+      "binding": {
+        "kind": "allOf",
+        "predicates": [
+          {
+            "kind": "settled"
+          },
+          {
+            "kind": "state",
+            "store": "navigation",
+            "path": "path",
+            "equals": "/student-login"
+          },
+          {
+            "kind": "text",
+            "contains": "Student"
+          }
+        ]
+      },
+      "surface": {
+        "route": "/student-login"
+      },
+      "provenBy": {
+        "verdictId": "reticle_assert:1797797897104",
+        "grade": "presence",
+        "at": 1797797897104
+      }
+    },
+    "inline:admission-route-renders-expected-content-7b66b6eb": {
+      "id": "inline:admission-route-renders-expected-content-7b66b6eb",
+      "statement": "ADMISSION route renders expected content",
+      "state": "proved",
+      "declaredAt": 1797797897485,
+      "binding": {
+        "kind": "allOf",
+        "predicates": [
+          {
+            "kind": "settled"
+          },
+          {
+            "kind": "state",
+            "store": "navigation",
+            "path": "path",
+            "equals": "/admission"
+          },
+          {
+            "kind": "text",
+            "contains": "Admission"
+          }
+        ]
+      },
+      "surface": {
+        "route": "/admission"
+      },
+      "provenBy": {
+        "verdictId": "reticle_assert:1797797898241",
+        "grade": "presence",
+        "at": 1797797898241
+      }
+    },
+    "inline:school-preview-route-renders-school-layout-clean-9da64160": {
+      "id": "inline:school-preview-route-renders-school-layout-clean-9da64160",
+      "statement": "School preview route renders school layout cleanly",
+      "state": "proved",
+      "declaredAt": 1797797909253,
+      "binding": {
+        "kind": "allOf",
+        "predicates": [
+          {
+            "kind": "settled"
+          },
+          {
+            "kind": "state",
+            "store": "navigation",
+            "path": "search",
+            "equals": "?preview_school=true"
+          },
+          {
+            "kind": "text",
+            "contains": "Admission"
+          }
+        ]
+      },
+      "provenBy": {
+        "verdictId": "reticle_assert:1797797911159",
+        "grade": "presence",
+        "at": 1797797911159
+      }
+    }
+  }
+}

@@ -3,7 +3,8 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { transporter } = require('../utils/mailer');
 const supabase = require('../config/supabase');
-const { protect } = require('../middleware/auth');
+const { protect, checkAdminAccessStatus, isAdminApproved } = require('../middleware/auth');
+const { assertStaffQuotaAvailable } = require('../utils/subscriptionQuota');
 const {
   ENV_SUPERADMIN_ID,
   matchesEnvCredentials,
@@ -47,14 +48,30 @@ router.post('/refresh', async (req, res) => {
   try {
     const { token } = req.body;
     if (!token) return res.status(401).json({ message: 'No token provided' });
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({ message: 'JWT_SECRET is not configured' });
+    }
 
-    // Verify ignoring expiration to allow refreshing an expired token (or require a separate refresh token)
-    // For simplicity, we decode the token to get the user ID if the signature is valid.
+    // Verify signature while tolerating short access-token expiry within a bounded refresh window
     let decoded;
     try {
       decoded = jwt.verify(token, process.env.JWT_SECRET, { ignoreExpiration: true });
-    } catch (err) {
+    } catch {
       return res.status(401).json({ message: 'Invalid token' });
+    }
+
+    // Enforce bounded refresh window (default 7 days from issuance)
+    const maxRefreshSeconds = Number(process.env.JWT_REFRESH_MAX_AGE_SECONDS) || 7 * 24 * 60 * 60;
+    if (!decoded || typeof decoded.iat !== 'number') {
+      return res.status(401).json({ message: 'Invalid token claims' });
+    }
+    if (Date.now() - decoded.iat * 1000 > maxRefreshSeconds * 1000) {
+      return res.status(401).json({ message: 'Session refresh window expired. Please sign in again.' });
+    }
+
+    // Reject tokens issued for non-admin portals
+    if (decoded.employee || decoded.rollNumber) {
+      return res.status(401).json({ message: 'Token cannot be refreshed on admin endpoint' });
     }
 
     if (isEnvSuperadminDecoded(decoded)) {
@@ -64,7 +81,7 @@ router.post('/refresh', async (req, res) => {
 
     const { data: admin, error } = await supabase
       .from('admins')
-      .select('id')
+      .select('id, email, role, is_approved')
       .eq('id', decoded.id)
       .single();
 
@@ -72,7 +89,21 @@ router.post('/refresh', async (req, res) => {
       return res.status(401).json({ message: 'User not found' });
     }
 
-    const newToken = generateToken(admin.id);
+    if (!isAdminApproved(admin)) {
+      return res.status(403).json({ message: 'Admin account pending approval by superadmin' });
+    }
+
+    if (admin.role !== 'developer' && admin.role !== 'superadmin') {
+      const accessStatus = await checkAdminAccessStatus(admin.email, decoded.iat);
+      if (accessStatus.blocked) {
+        return res.status(403).json({ message: accessStatus.message });
+      }
+      if (accessStatus.forceLoggedOut) {
+        return res.status(401).json({ message: accessStatus.message });
+      }
+    }
+
+    const newToken = generateToken(admin.id, { role: admin.role });
     res.json({ token: newToken });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -976,6 +1007,9 @@ router.post('/reset-password', async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;
     if (!email || !otp || !newPassword) return res.status(400).json({ message: 'All fields are required' });
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+    }
 
     const lowerEmail = email.toLowerCase();
     const { data: admin, error } = await supabase
@@ -1322,6 +1356,8 @@ router.post('/add-staff-manual', protect, async (req, res) => {
       .maybeSingle();
     if (phoneExists) return res.status(400).json({ message: 'Staff with this phone number already exists' });
 
+    await assertStaffQuotaAvailable(supabase, req.user?.school_id, 1);
+
     const crypto = require('crypto');
     const tempPassword = 'Staff#' + crypto.randomInt(1000, 9999).toString();
     const password_hash = await bcrypt.hash(tempPassword, 10);
@@ -1365,7 +1401,7 @@ router.post('/add-staff-manual', protect, async (req, res) => {
     res.json({ message: 'Staff added successfully', staff: data, temporaryPassword: tempPassword });
   } catch (error) {
     console.error('Error in /add-staff-manual:', error);
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(error.status || 500).json({ message: error.message || 'Server error', error: error.message });
   }
 });
 

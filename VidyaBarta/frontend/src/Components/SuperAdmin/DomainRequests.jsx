@@ -97,10 +97,10 @@ export const DomainRequests = () => {
       </div>
 
       {requests.length === 0 ? (
-        <div className="text-center py-16 bg-surface-variant/30 rounded-2xl border border-outline-variant border-dashed">
-          <FaGlobe className="text-5xl text-outline mb-4 mx-auto" />
-          <h3 className="text-lg font-bold text-on-surface">No Domain Requests</h3>
-          <p className="text-on-surface-variant">Schools haven't requested any custom domains yet.</p>
+        <div className="text-center py-12 bg-surface-variant/30 rounded-2xl border border-outline-variant border-dashed">
+          <FaGlobe className="text-3xl text-outline mb-3 mx-auto" />
+          <h3 className="text-lg font-bold text-on-surface mb-1">No Domain Requests</h3>
+          <p className="text-sm text-on-surface-variant mb-0">Schools haven't requested any custom domains yet.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

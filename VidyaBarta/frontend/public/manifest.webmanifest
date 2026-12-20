@@ -1,0 +1,25 @@
+{
+  "name": "VidyaBarta School ERP & Portal",
+  "short_name": "VidyaBarta",
+  "description": "Multi-Tenant School ERP, Student Portal, Fee Ledger & Academics Platform.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "/vidyabarta-favicon.png",
+      "sizes": "500x500",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "500x500",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

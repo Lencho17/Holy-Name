@@ -8,7 +8,9 @@ const storage = multer.memoryStorage();
 // File filter
 const fileFilter = (req, file, cb) => {
   const allowedMimes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"];
-  if (allowedMimes.includes(file.mimetype) || (file.originalname && file.originalname.toLowerCase().endsWith(".pdf"))) {
+  const ext = file.originalname ? path.extname(file.originalname).toLowerCase() : "";
+  const isPdfFallback = file.mimetype === "application/octet-stream" && ext === ".pdf";
+  if (allowedMimes.includes(file.mimetype) || isPdfFallback) {
     cb(null, true);
   } else {
     cb(new Error("Only image (JPG, PNG, WEBP) and PDF files are allowed."), false);

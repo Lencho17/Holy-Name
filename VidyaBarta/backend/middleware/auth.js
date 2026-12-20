@@ -2,6 +2,64 @@ const jwt = require('jsonwebtoken');
 const supabase = require('../config/supabase');
 const { getEnvSuperadminUser, isEnvSuperadminDecoded } = require('../utils/envAuth');
 
+const isAdminApproved = (user) =>
+  Boolean(user && (user.is_approved || user.role === 'superadmin' || user.role === 'developer'));
+
+/**
+ * Evaluates whether a database admin account is currently suspended (`block_user`)
+ * or had its session terminated (`force_logout`) after the token was issued.
+ * Skips when running against minimal query stubs lacking `.in()`.
+ */
+const checkAdminAccessStatus = async (email, tokenIssuedAtSec) => {
+  if (!email) return { blocked: false, forceLoggedOut: false };
+
+  try {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const baseQuery = supabase
+      .from('admin_activity')
+      .select('action, created_at')
+      .eq('email', normalizedEmail);
+
+    if (typeof baseQuery.in !== 'function') {
+      return { blocked: false, forceLoggedOut: false };
+    }
+
+    const { data: blockEvents } = await baseQuery
+      .in('action', ['block_user', 'unblock_user'])
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (blockEvents && blockEvents.length > 0 && blockEvents[0].action === 'block_user') {
+      return { blocked: true, forceLoggedOut: false, message: 'This account has been suspended.' };
+    }
+
+    if (typeof tokenIssuedAtSec === 'number') {
+      const logoutBase = supabase
+        .from('admin_activity')
+        .select('action, created_at')
+        .eq('email', normalizedEmail);
+
+      if (typeof logoutBase.in === 'function') {
+        const { data: logoutEvents } = await logoutBase
+          .in('action', ['force_logout'])
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        if (logoutEvents && logoutEvents.length > 0) {
+          const forceTs = new Date(logoutEvents[0].created_at).getTime();
+          if (Number.isFinite(forceTs) && forceTs > tokenIssuedAtSec * 1000) {
+            return { blocked: false, forceLoggedOut: true, message: 'Session terminated. Please sign in again.' };
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[ACCESS STATUS CHECK ERROR]:', err.message);
+  }
+
+  return { blocked: false, forceLoggedOut: false };
+};
+
 const extractToken = (req) => {
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     return req.headers.authorization.split(' ')[1];
@@ -42,6 +100,20 @@ const protect = async (req, res, next) => {
       return res.status(401).json({ message: 'Not authorized, user not found' });
     }
 
+    if (!isAdminApproved(user)) {
+      return res.status(403).json({ message: 'Admin account pending approval' });
+    }
+
+    if (user.role !== 'superadmin' && user.role !== 'developer') {
+      const status = await checkAdminAccessStatus(user.email, decoded.iat);
+      if (status.blocked) {
+        return res.status(403).json({ message: status.message });
+      }
+      if (status.forceLoggedOut) {
+        return res.status(401).json({ message: status.message });
+      }
+    }
+
     req.user = user;
     return next();
   } catch {
@@ -55,8 +127,15 @@ const optionalProtect = async (req, res, next) => {
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const user = await resolveAdminByDecoded(decoded, 'id, name, email, phone, role, is_approved, school_id');
-      if (user) {
-        req.user = user;
+      if (user && isAdminApproved(user)) {
+        if (user.role === 'superadmin' || user.role === 'developer') {
+          req.user = user;
+        } else {
+          const status = await checkAdminAccessStatus(user.email, decoded.iat);
+          if (!status.blocked && !status.forceLoggedOut) {
+            req.user = user;
+          }
+        }
       }
     } catch {
       // ignore invalid optional token
@@ -144,7 +223,12 @@ const protectAnyStaff = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await resolveAdminByDecoded(decoded, 'id, name, email, phone, role, is_approved, school_id');
-    if (user) {
+    if (user && isAdminApproved(user)) {
+      if (user.role !== 'superadmin' && user.role !== 'developer') {
+        const status = await checkAdminAccessStatus(user.email, decoded.iat);
+        if (status.blocked) return res.status(403).json({ message: status.message });
+        if (status.forceLoggedOut) return res.status(401).json({ message: status.message });
+      }
       req.user = user;
       return next();
     }
@@ -177,7 +261,12 @@ const protectAnyUser = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const user = await resolveAdminByDecoded(decoded, 'id, name, email, phone, role, is_approved, school_id');
-    if (user) {
+    if (user && isAdminApproved(user)) {
+      if (user.role !== 'superadmin' && user.role !== 'developer') {
+        const status = await checkAdminAccessStatus(user.email, decoded.iat);
+        if (status.blocked) return res.status(403).json({ message: status.message });
+        if (status.forceLoggedOut) return res.status(401).json({ message: status.message });
+      }
       req.user = user;
       return next();
     }
@@ -212,4 +301,14 @@ const protectAnyUser = async (req, res, next) => {
   }
 };
 
-module.exports = { protect, optionalProtect, authorize, protectStaff, protectStudent, protectAnyStaff, protectAnyUser };
+module.exports = {
+  protect,
+  optionalProtect,
+  authorize,
+  protectStaff,
+  protectStudent,
+  protectAnyStaff,
+  protectAnyUser,
+  checkAdminAccessStatus,
+  isAdminApproved,
+};

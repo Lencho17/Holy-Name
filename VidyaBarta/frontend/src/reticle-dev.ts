@@ -1,22 +1,52 @@
 // Dev-only. Imported automatically by @reticlehq/vite-plugin, so you do not need to import it.
 // Self-guards on import.meta.env.DEV, so it is a no-op in a production build.
-import { registerCapabilities } from '@reticlehq/react';
+import { install, registerCapabilities, registerStore } from '@reticlehq/react';
 
-if (import.meta.env.DEV) {
-  // ── Start with ONE flow. ─────────────────────────────────────────────────────────────────────
-  // You do not need to describe the whole app to get value, and trying to is the slow path. Register
-  // the store your most important flow reads, and list the testids that flow touches. Add more later,
-  // when a flow you actually replay needs them.
-  //
-  // Registering a store is the highest-value line in this file: it lets the agent check what the app
-  // BELIEVES, not just what it rendered — the class of bug a screenshot cannot see. Pass the STORE,
-  // not `() => store.getState()`: the store form wires `subscribe` too, so every mutation emits a
-  // state diff; the getter form is read-only and silently produces empty diffs.
-  // No state library detected. If you add one, register it here — see node_modules/@reticlehq/server/docs/usage.md.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  install();
+
+  const readAuthSession = () => {
+    let role = null;
+    try {
+      const raw = localStorage.getItem('adminData') || localStorage.getItem('staffData');
+      role = raw ? JSON.parse(raw)?.role || null : null;
+    } catch {
+      role = null;
+    }
+    return {
+      hasAdminToken: Boolean(localStorage.getItem('adminToken')),
+      hasStaffToken: Boolean(localStorage.getItem('staffToken')),
+      hasStudentToken: Boolean(localStorage.getItem('studentToken')),
+      role,
+    };
+  };
+
+  registerStore('authSession', readAuthSession, (listener) => {
+    window.addEventListener('storage', listener);
+    return () => window.removeEventListener('storage', listener);
+  });
+
+  registerStore(
+    'navigation',
+    () => ({
+      path: window.location.pathname,
+      search: window.location.search,
+      hash: window.location.hash,
+      host: window.location.hostname,
+    }),
+    (listener) => {
+      window.addEventListener('popstate', listener);
+      window.addEventListener('hashchange', listener);
+      return () => {
+        window.removeEventListener('popstate', listener);
+        window.removeEventListener('hashchange', listener);
+      };
+    }
+  );
 
   registerCapabilities({
-    testids: [], // none found; add data-testid to your key elements
-    signals: [], // names you pass to reticle.signal()
-    stores: [], // the keys you registered above
+    testids: [],
+    signals: [],
+    stores: ['authSession', 'navigation', '__reticle_renders'],
   });
 }

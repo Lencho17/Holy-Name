@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { assertStudentQuotaAvailable } = require('../utils/subscriptionQuota');
 const {
   listCentralStudents,
   computeCentralStudentStats,
@@ -338,6 +339,8 @@ exports.createStudent = async (req, res) => {
       enrollment_status: req.body.enrollment_status || 'active',
     };
 
+    await assertStudentQuotaAvailable(supabase, req.user ? req.user.school_id : null, 1);
+
     const unified = await createCentralStudent(supabase, payload, {
       schoolId: req.user ? req.user.school_id : null,
       actor: req.user,
@@ -350,6 +353,9 @@ exports.createStudent = async (req, res) => {
       fees: unified.fees,
     });
   } catch (error) {
+    if (error?.status === 403) {
+      return res.status(403).json({ message: error.message, code: error.code || 'SUBSCRIPTION_LIMIT_REACHED' });
+    }
     if (error?.code === '23505') {
       return res.status(409).json({ message: 'A student with this Admission ID or PEN Number already exists in this school.' });
     }

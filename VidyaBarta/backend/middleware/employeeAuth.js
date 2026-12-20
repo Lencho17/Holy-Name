@@ -12,6 +12,9 @@ const employeeAuth = (req, res, next) => {
   // Verify token
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!decoded || !decoded.employee || !decoded.employee.id) {
+      return res.status(401).json({ message: 'Token is not valid for employee access' });
+    }
     req.user = decoded.employee;
     next();
   } catch (err) {

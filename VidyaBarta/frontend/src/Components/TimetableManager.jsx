@@ -1433,19 +1433,19 @@ const TimetableManager = ({ apiUrl, token }) => {
                                         }`}>
                                           {brk.id === 'break2' ? <FaCoffee size={13} /> : <FaUtensils size={13} />}
                                         </div>
-                                        <span className="text-[11px] font-black tracking-wider text-amber-950 uppercase text-center leading-tight">
+                                        <span className="text-xs font-black tracking-wider text-amber-950 uppercase text-center leading-tight">
                                           {brk.label || 'RECESS'}
                                         </span>
                                         {brk.start && brk.end ? (
-                                          <span className="text-[10px] text-amber-800 font-mono font-bold bg-amber-100/70 px-2 py-0.5 rounded-md mt-1 border border-amber-200 shadow-2xs">
+                                          <span className="text-xs text-amber-800 font-mono font-bold bg-amber-100/70 px-2 py-0.5 rounded-md mt-1 border border-amber-200 shadow-2xs">
                                             {brk.start} – {brk.end}
                                           </span>
                                         ) : (
-                                          <span className="text-[9px] text-amber-600 font-semibold mt-1">
+                                          <span className="text-xs text-amber-700 font-semibold mt-1">
                                             Tiffin Break
                                           </span>
                                         )}
-                                        <span className="text-[8px] uppercase tracking-widest text-gray-400 font-bold mt-1">
+                                        <span className="text-[11px] uppercase tracking-wider text-gray-500 font-bold mt-1">
                                           No Class
                                         </span>
                                       </div>

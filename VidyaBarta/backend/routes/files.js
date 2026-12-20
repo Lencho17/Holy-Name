@@ -3,9 +3,44 @@ const router = express.Router();
 const axios = require('axios');
 const cloudinary = require('../config/cloudinary');
 
+const getTrustedUrlHostInfo = (rawUrl) => {
+  try {
+    const urlObj = new URL(String(rawUrl));
+    if (urlObj.protocol !== 'https:' || urlObj.username || urlObj.password) {
+      return null;
+    }
+
+    const host = urlObj.hostname.toLowerCase();
+    const isCloudinary = host === 'res.cloudinary.com' || host.endsWith('.cloudinary.com');
+    let isSupabase = host.endsWith('.supabase.co');
+
+    if (!isSupabase && process.env.SUPABASE_URL) {
+      try {
+        const configuredHost = new URL(process.env.SUPABASE_URL).hostname.toLowerCase();
+        if (configuredHost && host === configuredHost) {
+          isSupabase = true;
+        }
+      } catch {
+        // Ignore invalid SUPABASE_URL env value
+      }
+    }
+
+    if (!isCloudinary && !isSupabase) {
+      return null;
+    }
+
+    return { urlObj, isCloudinary, isSupabase };
+  } catch {
+    return null;
+  }
+};
+
+const sanitizeFilename = (rawName) =>
+  String(rawName).replace(/[\r\n"\\/;<>]/g, '_').trim().slice(0, 180) || 'download';
+
 // @desc    Proxy file requests to avoid CORS and force proper delivery
 // @route   GET /api/files/proxy
-// @access  Public (or Protected if needed)
+// @access  Public (restricted to trusted HTTPS storage hosts)
 router.get('/proxy', async (req, res) => {
   try {
     const { url, filename } = req.query;
@@ -14,22 +49,20 @@ router.get('/proxy', async (req, res) => {
       return res.status(400).json({ success: false, message: 'URL is required' });
     }
 
-    // Only allow proxying from trusted domains (Cloudinary or Supabase)
-    const isTrusted = url.includes('cloudinary.com') || url.includes('supabase.co');
-    if (!isTrusted) {
+    const trustedInfo = getTrustedUrlHostInfo(url);
+    if (!trustedInfo) {
       return res.status(403).json({ success: false, message: 'URL domain is not trusted' });
     }
 
-    let fetchUrl = url;
+    let fetchUrl = trustedInfo.urlObj.toString();
 
     // For Cloudinary files that return 401 (strict transformations enabled),
     // generate a signed URL using the Cloudinary SDK
-    if (url.includes('cloudinary.com')) {
+    if (trustedInfo.isCloudinary) {
       try {
         // Extract public_id and resource_type from the Cloudinary URL
         // URL format: https://res.cloudinary.com/<cloud>/image/upload/v<version>/<folder>/<public_id>.<ext>
-        const urlObj = new URL(url);
-        const pathParts = urlObj.pathname.split('/');
+        const pathParts = trustedInfo.urlObj.pathname.split('/');
         
         // Find the index of 'upload' in the path
         const uploadIdx = pathParts.indexOf('upload');
@@ -60,7 +93,7 @@ router.get('/proxy', async (req, res) => {
         }
       } catch (parseErr) {
         console.warn('Could not parse Cloudinary URL for signing, using original:', parseErr.message);
-        fetchUrl = url;
+        fetchUrl = trustedInfo.urlObj.toString();
       }
     }
 
@@ -68,7 +101,8 @@ router.get('/proxy', async (req, res) => {
       url: fetchUrl,
       method: 'GET',
       responseType: 'stream',
-      timeout: 15000
+      timeout: 15000,
+      maxRedirects: 2,
     });
 
     // Forward the content type from the source
@@ -77,7 +111,8 @@ router.get('/proxy', async (req, res) => {
 
     // If filename is provided, force download
     if (filename) {
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      const safeFilename = sanitizeFilename(filename);
+      res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
     } else {
       // For viewing PDFs in browser
       res.setHeader('Content-Disposition', 'inline');
@@ -89,7 +124,7 @@ router.get('/proxy', async (req, res) => {
   } catch (error) {
     console.error('File Proxy Error:', error.message);
     const status = error.response?.status || 500;
-    res.status(status).json({ success: false, message: 'Failed to proxy file', error: error.message });
+    res.status(status).json({ success: false, message: 'Failed to proxy file' });
   }
 });
 
